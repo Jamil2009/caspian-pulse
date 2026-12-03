@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { DICTS, useI18n, type Locale } from '../i18n/context';
+import { loadArea, loadLevels } from '../data/load';
+import type { AreaData, Levels } from '../data/types';
+import { BeachView } from './BeachView';
+import { Help } from './Help';
+import { Method } from './Method';
+import { Pulse } from './Pulse';
+
+type AreaKey = 'bilgah' | 'shikhov' | 'north';
+const AREAS: AreaKey[] = ['bilgah', 'shikhov', 'north'];
+
+function Header() {
+  const { t, locale, setLocale } = useI18n();
+  return (
+    <header className="top">
+      <a className="brand" href="#top">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M3 14h6l2.5-5 4 14 3-9H29" />
+          <path className="brand__wave" d="M3 25c3-2 5-2 8 0s5 2 8 0 5-2 8 0" />
+        </svg>
+        Caspian Pulse
+      </a>
+      <nav className="top__nav" aria-label="Sections">
+        <a href="#shore">{t.nav.map}</a>
+        <a href="#method">{t.nav.method}</a>
+        <a href="#help">{t.nav.help}</a>
+      </nav>
+      <label className="lang">
+        <span className="sr-only">Language</span>
+        <select
+          value={locale}
+          onChange={(e) => {
+            setLocale(e.target.value as Locale);
+          }}
+        >
+          {(Object.keys(DICTS) as Locale[]).map((l) => (
+            <option key={l} value={l}>
+              {DICTS[l].langName}
+            </option>
+          ))}
+        </select>
+      </label>
+    </header>
+  );
+}
+
+export function App() {
+  const { t, num } = useI18n();
+  const [levels, setLevels] = useState<Levels | null>(null);
+  const [areaKey, setAreaKey] = useState<AreaKey>('bilgah');
+  const [areas, setAreas] = useState<Partial<Record<AreaKey, AreaData>>>({});
+  // Areas whose data is published; the rest show as "processing".
+  const [ready, setReady] = useState<Partial<Record<AreaKey, boolean>>>({});
+
+  useEffect(() => {
+    void loadLevels().then(setLevels);
+  }, []);
+
+  useEffect(() => {
+    for (const k of AREAS) {
+      loadArea(k)
+        .then((d) => {
+          setAreas((a) => ({ ...a, [k]: d }));
+          setReady((r) => ({ ...r, [k]: true }));
+        })
+        .catch(() => {
+          setReady((r) => ({ ...r, [k]: false }));
+        });
+    }
+  }, []);
+
+  const peakYear = levels
+    ? Object.entries(levels.yearly).reduce((m, e) => (e[1] > m[1] ? e : m))[0]
+    : null;
+  const drop =
+    levels && peakYear
+      ? (levels.yearly[peakYear] ?? 0) - (Object.values(levels.yearly).at(-1) ?? 0)
+      : null;
+  const area = areas[areaKey];
+
+  return (
+    <>
+      <Header />
+      <main id="top">
+        <section className="hero">
+          <p className="hero__kicker">{t.hero.kicker}</p>
+          <h1 className="hero__title">{t.hero.title}</h1>
+          {drop !== null && peakYear && (
+            <p className="hero__lead">
+              {t.hero.lead(`${num(drop, 1)} ${t.units.m}`, Number(peakYear))}
+            </p>
+          )}
+          <a className="btn btn--primary" href="#shore">
+            {t.hero.cta}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4v15M6 13l6 6 6-6" />
+            </svg>
+          </a>
+          {levels && <Pulse levels={levels} />}
+        </section>
+
+        <section className="shore" id="shore" aria-labelledby="shore-title">
+          <h2 id="shore-title" className="section-title">
+            {t.areas.title}
+          </h2>
+          <div className="picker" role="group" aria-label={t.areas.title}>
+            {AREAS.map((k) =>
+              ready[k] === false ? (
+                <div key={k} className="picker__card is-soon" aria-disabled="true">
+                  <strong>{t.areas[k].name}</strong>
+                  <span>{t.areas[k].place}</span>
+                  <em>{t.areas.soon}</em>
+                </div>
+              ) : (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={areaKey === k}
+                  className={areaKey === k ? 'picker__card is-on' : 'picker__card'}
+                  disabled={!ready[k]}
+                  onClick={() => {
+                    setAreaKey(k);
+                  }}
+                >
+                  <strong>{t.areas[k].name}</strong>
+                  <span>{t.areas[k].place}</span>
+                </button>
+              ),
+            )}
+          </div>
+          {area && (
+            <BeachView data={area} name={t.areas[areaKey].name} place={t.areas[areaKey].place} />
+          )}
+        </section>
+        <Method />
+        <Help />
+      </main>
+      <footer className="foot">
+        <p>{t.footer.made}</p>
+        <p>{t.footer.data}</p>
+      </footer>
+    </>
+  );
+}
