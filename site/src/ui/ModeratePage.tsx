@@ -179,12 +179,6 @@ export function ModeratePage() {
                 </span>
               </div>
               <p className="mod-item__text">{i.text}</p>
-              {i.aiVerdict && (
-                <p className={`mod-item__ai mod-item__ai--${i.aiVerdict}`}>
-                  {m.ai}: {i.aiVerdict}
-                  {i.aiReason ? ` — ${i.aiReason}` : ''}
-                </p>
-              )}
               <div className="mod-item__actions">
                 {i.status !== 'approved' && (
                   <button

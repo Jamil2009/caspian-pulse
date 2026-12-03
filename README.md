@@ -55,20 +55,19 @@ OpenStreetMap (piers, ports) ─► leave out artificial shore ┤◄── tran
 - **The pulse:** the Caspian’s level since 1993, drawn like a heart trace.
 - **Each beach:** real-colour satellite pictures every five years since 1985, a year slider with playback, the shoreline of each period, the seabed that has become land since 1990, transects coloured by retreat rate, and the 2030 forecast under three scenarios.
 - **What we can do:** why the sea is falling (the Volga brings ~80 % of the inflow; warming adds evaporation), an honest note on what individuals can and cannot change, advice for everyone, for people on the coast (soft new seabed, storm surges, planning) and for schools and municipalities, and **organisations to join** (every link checked by hand).
-- **Ideas for the Caspian** (its own page): visitors post ideas, like them and add to them in comments; every post is moderated (below).
+- **Ideas for the Caspian** (its own page): visitors post ideas, like them and add to them in comments; every post passes a word filter and a moderator (below).
 - Four languages, keyboard and screen-reader accessible (axe-core: no violations in any language), 60 fps playback, works offline-first and from mainland China: pictures, data and fonts are self-hosted and a Content-Security-Policy allows no third-party requests.
 
 ### Ideas wall and its moderation
 
-Nothing a visitor writes appears until it has been checked:
+Nothing a visitor writes appears until it has been checked twice:
 
-1. **Word filter** (`site/supabase/functions/_shared/profanity.ts`): obscene words and slurs in Azerbaijani, Russian, English and Chinese, matched on normalised text (look-alike letters, leetspeak, stretched letters, separators). Roots that also occur inside ordinary words match only at a word start — *рубля* contains *бля*, *götürmək* starts like *göt* — and the tests list such words explicitly. The site runs it for instant feedback; the server runs it again.
-2. **AI moderation** (`site/supabase/functions/moderate`): a Supabase Edge Function sends the post to Claude with the wall’s rules and gets a structured verdict — approve, reject, or review — with a reason for the moderator. The post is passed as untrusted data, so instructions written inside it are ignored. A refusal, an incomplete answer or any error never approves anything: the post waits for a person.
-3. **Human moderator** (`#/moderate`, not linked from the site): signs in with a Supabase account listed in `public.moderators`, sees what is waiting with the AI’s reason, approves or rejects.
+1. **Word filter** (`site/src/lib/profanity.ts`): obscene words and slurs in Azerbaijani, Russian, English and Chinese, matched on normalised text (look-alike letters, leetspeak, stretched letters, separators). Roots that also occur inside ordinary words match only at a word start — *рубля* contains *бля*, *götürmək* starts like *göt* — and the tests list such words explicitly.
+2. **Moderator** (`#/moderate`, not linked from the site): signs in with a Supabase account listed in `public.moderators`, sees every waiting idea and comment, approves or rejects.
 
-The database enforces the rest (`site/supabase/schema.sql`): every new row is forced to *pending*, visitors can read only approved posts and cannot set a status, 10–500 characters per idea and 2–300 per comment, one post per minute per network address (stored only as a salted hash), one like and one report per browser per item, and three reports send a post back to the moderator. Until a Supabase project is connected, the wall runs in a clearly labelled demo mode in the browser (word filter only).
+The database enforces the rest (`site/supabase/schema.sql`): every new row is forced to *pending*, visitors can read only approved posts and cannot set a status, 10–500 characters per idea and 2–300 per comment, one post per minute per network address (stored only as a salted hash), one like and one report per browser per item, and three reports send a post back to the moderator. Until a Supabase project is connected, the wall runs in a clearly labelled demo mode in the browser.
 
-**Connecting it:** create a Supabase project; run `schema.sql` in the SQL editor (change the salt); create your account under Authentication → Users and add its id to `public.moderators`; deploy the function (`supabase functions deploy moderate`) and set the secrets `ANTHROPIC_API_KEY` and `SITE_ORIGIN`; then set the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and the next deploy switches the wall on.
+**Connecting it:** create a Supabase project; run `schema.sql` in the SQL editor (change the salt); create your account under Authentication → Users and add its id to `public.moderators`; then set the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and the next deploy switches the wall on.
 
 ## Run it
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findBanned, normalise } from '../../supabase/functions/_shared/profanity';
+import { findBanned, normalise } from './profanity';
 
 const clean = [
   // Ordinary words that contain or start like a banned root.

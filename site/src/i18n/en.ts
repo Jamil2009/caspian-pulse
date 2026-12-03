@@ -51,7 +51,8 @@ export const en = {
   ideas: {
     title: 'Ideas for the Caspian',
     lead: 'How would you help the Caspian? Share an idea, support the ones you like, add to them in the comments.',
-    moderated: 'Every post is checked: a word filter, then AI, then a person if needed.',
+    moderated:
+      'Every post is checked: a word filter first, then a moderator approves it before it appears.',
     label: 'Your idea',
     placeholder: 'For example: a school project that measures our beach every spring…',
     nameLabel: 'Name (optional)',
@@ -107,7 +108,6 @@ export const en = {
     empty: 'Nothing here.',
     approve: 'Approve',
     reject: 'Reject',
-    ai: 'AI',
     idea: 'Idea',
     comment: 'Comment',
     refresh: 'Refresh',

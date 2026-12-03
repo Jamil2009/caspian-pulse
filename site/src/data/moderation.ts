@@ -1,6 +1,6 @@
 /**
  * The moderator's side of the ideas wall: sign in with the Supabase account listed in
- * public.moderators, see what is waiting (with the AI's reason), approve or reject.
+ * public.moderators, see what is waiting, approve or reject.
  * The database checks the moderator role on every request (row-level security), so this
  * page grants nothing by itself.
  */
@@ -17,8 +17,6 @@ export interface QueueItem {
   lang: string;
   createdAt: string;
   status: 'pending' | 'approved' | 'rejected';
-  aiVerdict: 'approve' | 'reject' | 'review' | null;
-  aiReason: string | null;
   /** For comments: the idea it answers. */
   parent: string | null;
 }
@@ -30,8 +28,6 @@ interface Row {
   lang: string;
   created_at: string;
   status: QueueItem['status'];
-  ai_verdict: QueueItem['aiVerdict'];
-  ai_reason: string | null;
   idea?: string;
 }
 
@@ -81,7 +77,7 @@ export async function signIn(email: string, password: string): Promise<Session> 
   return session;
 }
 
-const COLS = 'id,text,name,lang,created_at,status,ai_verdict,ai_reason';
+const COLS = 'id,text,name,lang,created_at,status';
 
 export async function queue(session: Session, which: 'pending' | 'recent'): Promise<QueueItem[]> {
   const s = store();
@@ -100,8 +96,6 @@ export async function queue(session: Session, which: 'pending' | 'recent'): Prom
       lang: r.lang,
       createdAt: r.created_at,
       status: r.status,
-      aiVerdict: r.ai_verdict,
-      aiReason: r.ai_reason,
       parent: r.idea ?? null,
     }));
   };

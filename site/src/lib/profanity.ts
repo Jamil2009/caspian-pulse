@@ -1,8 +1,8 @@
 /**
  * First line of moderation: obscene words and slurs in Azerbaijani, Russian, English and
- * Chinese. Shared by the website (instant feedback) and the server function (the check
- * that counts), so both always agree. It only blocks the unambiguous; everything subtler
- * (insults without swear words, spam, nonsense, off-topic) is judged by the AI step.
+ * Chinese, checked before a post is sent. It only blocks the unambiguous; everything
+ * subtler (insults without swear words, spam, nonsense, off-topic) is for the moderator,
+ * who approves every post before anyone sees it.
  *
  * Matching is done on a normalised copy of the text: lower case, look-alike characters
  * and digits mapped to letters (x→х in Cyrillic words, 0→o, @→a…), stretched letters

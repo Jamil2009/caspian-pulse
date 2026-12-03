@@ -52,7 +52,7 @@ export const zh: Dict = {
   ideas: {
     title: '为里海献策',
     lead: '你会如何帮助里海？分享你的想法，支持你喜欢的想法，并在评论中补充。',
-    moderated: '每条内容都会经过审核：先过滤不当词语，再由 AI 判断，必要时由人工审核。',
+    moderated: '每条内容都会经过审核：先过滤不当词语，再由管理员批准后才会显示。',
     label: '你的想法',
     placeholder: '例如：每年春天测量我们海滩的学校项目……',
     nameLabel: '名字（可选）',
@@ -108,7 +108,6 @@ export const zh: Dict = {
     empty: '这里什么都没有。',
     approve: '通过',
     reject: '拒绝',
-    ai: 'AI',
     idea: '想法',
     comment: '评论',
     refresh: '刷新',

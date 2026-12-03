@@ -1,11 +1,10 @@
 -- Caspian Pulse: ideas, comments, likes and moderation. Run once in Supabase → SQL Editor.
 --
--- Every idea and comment starts as 'pending' and is visible only after moderation:
---   1. the `moderate` Edge Function runs the word filter, then asks Claude;
---   2. Claude approves, rejects, or leaves it for a human ('review');
---   3. a moderator (a signed-in user listed in public.moderators) decides the rest.
--- Visitors can only insert text and read approved items: they cannot set a status, see
--- pending items, or read anyone's moderation notes. Guards in the database:
+-- Every idea and comment passes the website's word filter, then starts as 'pending' and is
+-- visible only after the moderator (a signed-in user listed in public.moderators) approves
+-- it on the site's #/moderate page.
+-- Visitors can only insert text and read approved items: they cannot set a status or see
+-- pending items. Guards in the database:
 --   * text 10–500 characters (comments 2–300), name up to 40;
 --   * one post per minute per network address (stored only as a salted hash);
 --   * one like and one report per browser per item; three reports send it back to review.
@@ -21,8 +20,6 @@ create table if not exists public.ideas (
   lang text not null default 'en' check (lang in ('az', 'ru', 'en', 'zh')),
   created_at timestamptz not null default now(),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
-  ai_verdict text check (ai_verdict in ('approve', 'reject', 'review')),
-  ai_reason text,
   likes integer not null default 0,
   comments integer not null default 0,
   reports integer not null default 0,
@@ -37,8 +34,6 @@ create table if not exists public.idea_comments (
   lang text not null default 'en' check (lang in ('az', 'ru', 'en', 'zh')),
   created_at timestamptz not null default now(),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
-  ai_verdict text check (ai_verdict in ('approve', 'reject', 'review')),
-  ai_reason text,
   reports integer not null default 0,
   ip_hash text
 );
@@ -88,8 +83,6 @@ begin
   -- Whatever the client sent, a new item starts unmoderated.
   new.ip_hash := public.caller_hash();
   new.status := 'pending';
-  new.ai_verdict := null;
-  new.ai_reason := null;
   new.reports := 0;
   new.created_at := now();
   new.text := btrim(new.text);
@@ -152,14 +145,10 @@ begin
     return;
   end if;
   update public.ideas set reports = reports + 1,
-    status = case when reports + 1 >= 3 then 'pending' else status end,
-    ai_verdict = case when reports + 1 >= 3 then 'review' else ai_verdict end,
-    ai_reason = case when reports + 1 >= 3 then 'reported by 3 visitors' else ai_reason end
+    status = case when reports + 1 >= 3 then 'pending' else status end
   where id = report_item.item;
   update public.idea_comments set reports = reports + 1,
-    status = case when reports + 1 >= 3 then 'pending' else status end,
-    ai_verdict = case when reports + 1 >= 3 then 'review' else ai_verdict end,
-    ai_reason = case when reports + 1 >= 3 then 'reported by 3 visitors' else ai_reason end
+    status = case when reports + 1 >= 3 then 'pending' else status end
   where id = report_item.item;
 end;
 $$;
@@ -195,7 +184,7 @@ drop policy if exists "moderators see themselves" on public.moderators;
 create policy "moderators see themselves" on public.moderators for select to authenticated
   using (user_id = auth.uid());
 
--- Visitors: insert text, read public columns. Never status, notes, reports or ip_hash.
+-- Visitors: insert text, read public columns. Never status, reports or ip_hash.
 revoke all on public.ideas, public.idea_comments from anon, authenticated;
 grant select (id, text, name, lang, created_at, likes, comments) on public.ideas to anon;
 grant insert (id, text, name, lang) on public.ideas to anon;

@@ -71,7 +71,8 @@ export const az: Dict = {
   ideas: {
     title: 'Xəzər üçün ideyalar',
     lead: 'Xəzərə necə kömək edərdiniz? İdeyanızı paylaşın, bəyəndiklərinizi dəstəkləyin, şərhlərdə onları tamamlayın.',
-    moderated: 'Hər yazı yoxlanılır: söz filtri, sonra süni intellekt, lazım olsa — insan.',
+    moderated:
+      'Hər yazı yoxlanılır: əvvəlcə söz filtri, sonra moderator dərc olunmazdan əvvəl onu təsdiqləyir.',
     label: 'İdeyanız',
     placeholder: 'Məsələn: hər yaz çimərliyimizi ölçən məktəb layihəsi…',
     nameLabel: 'Ad (istəyə görə)',
@@ -127,7 +128,6 @@ export const az: Dict = {
     empty: 'Burada heç nə yoxdur.',
     approve: 'Təsdiqlə',
     reject: 'Rədd et',
-    ai: 'Sİ',
     idea: 'İdeya',
     comment: 'Şərh',
     refresh: 'Yenilə',

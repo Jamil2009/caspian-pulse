@@ -3,14 +3,14 @@
  *
  * Two stores behind one interface:
  * - Supabase (when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set at build time): a
- *   shared database with the rules in supabase/schema.sql. Every post starts hidden; the
- *   `moderate` Edge Function filters words, asks Claude, and approves, rejects or leaves it
- *   for the human moderator. No SDK: plain fetch keeps the site small.
+ *   shared database with the rules in supabase/schema.sql. Every post passes the word
+ *   filter, then stays hidden until the moderator approves it. No SDK: plain fetch keeps
+ *   the site small.
  * - Local (otherwise): this browser only, so the wall can be tried before the server
- *   exists. The word filter runs; the AI step does not. The page says so.
+ *   exists. The word filter runs; posts appear at once. The page says so.
  */
 
-import { findBanned } from '../../supabase/functions/_shared/profanity';
+import { findBanned } from '../lib/profanity';
 
 export interface Idea {
   id: string;
@@ -31,7 +31,7 @@ export interface Comment {
   createdAt: string;
 }
 
-/** What moderation decided right after posting. */
+/** What happened right after posting: shown at once (demo) or waiting for the moderator. */
 export type Outcome = 'approved' | 'pending' | 'rejected';
 
 export const LIMITS = {
@@ -251,19 +251,6 @@ export class SupabaseStore implements IdeaStore {
     return res;
   }
 
-  private async moderate(table: 'ideas' | 'idea_comments', id: string): Promise<Outcome> {
-    try {
-      const res = await this.call('/functions/v1/moderate', {
-        method: 'POST',
-        body: JSON.stringify({ table, id }),
-      });
-      const body = (await res.json()) as { status?: Outcome };
-      return body.status ?? 'pending';
-    } catch {
-      return 'pending'; // the moderator will see it
-    }
-  }
-
   async list(): Promise<Idea[]> {
     const res = await this.call(
       '/rest/v1/ideas?select=id,text,name,lang,created_at,likes,comments&order=created_at.desc&limit=300',
@@ -272,8 +259,8 @@ export class SupabaseStore implements IdeaStore {
   }
 
   async add(text: string, name: string, lang: string) {
-    // The new row is hidden until moderated, so the browser cannot read it back: it picks
-    // the id itself and passes it on to moderation.
+    // The new row is hidden until the moderator approves it, so the browser cannot read it
+    // back: it picks the id itself.
     const idea: Idea = {
       id: crypto.randomUUID(),
       text: text.trim(),
@@ -289,7 +276,7 @@ export class SupabaseStore implements IdeaStore {
       body: JSON.stringify({ id: idea.id, text: idea.text, name: idea.name, lang }),
     });
     markPosted();
-    return { idea, outcome: await this.moderate('ideas', idea.id) };
+    return { idea, outcome: 'pending' as const };
   }
 
   async like(id: string): Promise<void> {
@@ -332,7 +319,7 @@ export class SupabaseStore implements IdeaStore {
       body: JSON.stringify({ id: comment.id, idea, text: comment.text, name: comment.name, lang }),
     });
     markPosted();
-    return { comment, outcome: await this.moderate('idea_comments', comment.id) };
+    return { comment, outcome: 'pending' as const };
   }
 }
 
