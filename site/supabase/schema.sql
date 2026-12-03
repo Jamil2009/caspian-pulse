@@ -7,7 +7,9 @@
 -- pending items. Guards in the database:
 --   * text 10–500 characters (comments 2–300), name up to 40;
 --   * one post per minute per network address (stored only as a salted hash);
---   * one like and one report per browser per item; three reports send it back to review.
+--   * one like per browser per idea (a second click takes it back);
+--   * one report per browser per item: every report shows on the moderator's Reports tab,
+--     and three reports also hide the item until the moderator decides.
 
 -- Supabase keeps extensions in their own schema, so pgcrypto's functions are called as
 -- extensions.digest / extensions.gen_random_bytes below.
@@ -156,7 +158,7 @@ begin
 end;
 $$;
 
--- Three reports send an approved item back to the moderator.
+-- Every report reaches the moderator (Reports tab); three also hide the item until decided.
 create or replace function public.report_item(item uuid, voter uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
@@ -221,7 +223,7 @@ grant insert (id, idea, text, name, lang) on public.idea_comments to anon;
 
 -- Moderators (signed in): everything they need to decide.
 grant select, insert on public.ideas, public.idea_comments to authenticated;
-grant update (status) on public.ideas, public.idea_comments to authenticated;
+grant update (status, reports) on public.ideas, public.idea_comments to authenticated;
 
 revoke all on public.idea_likes, public.item_reports, public.moderators from anon;
 grant execute on function public.like_idea(uuid, uuid) to anon, authenticated;

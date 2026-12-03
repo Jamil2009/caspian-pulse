@@ -1,6 +1,6 @@
 /**
  * The moderator's side of the ideas wall: sign in with the Supabase account listed in
- * public.moderators, see what is waiting, approve or reject.
+ * public.moderators, see what is waiting and what visitors reported, approve or reject.
  * The database checks the moderator role on every request (row-level security), so this
  * page grants nothing by itself.
  */
@@ -8,6 +8,7 @@
 import { SupabaseStore, supabaseConfig } from './ideas';
 
 export type Table = 'ideas' | 'idea_comments';
+export type Queue = 'pending' | 'reported' | 'recent';
 
 export interface QueueItem {
   table: Table;
@@ -17,6 +18,8 @@ export interface QueueItem {
   lang: string;
   createdAt: string;
   status: 'pending' | 'approved' | 'rejected';
+  /** How many visitors reported it. */
+  reports: number;
   /** For comments: the idea it answers. */
   parent: string | null;
 }
@@ -28,6 +31,7 @@ interface Row {
   lang: string;
   created_at: string;
   status: QueueItem['status'];
+  reports: number;
   idea?: string;
 }
 
@@ -77,17 +81,24 @@ export async function signIn(email: string, password: string): Promise<Session> 
   return session;
 }
 
-const COLS = 'id,text,name,lang,created_at,status';
+const COLS = 'id,text,name,lang,created_at,status,reports';
 
-export async function queue(session: Session, which: 'pending' | 'recent'): Promise<QueueItem[]> {
+const FILTER: Record<Queue, string> = {
+  pending: 'status=eq.pending&order=created_at.asc',
+  // Every reported post that is not already removed, most reported first.
+  reported: 'reports=gt.0&status=neq.rejected&order=reports.desc',
+  recent: 'status=neq.pending&order=created_at.desc&limit=50',
+};
+
+export async function queue(session: Session, which: Queue): Promise<QueueItem[]> {
   const s = store();
   if (!s) return [];
-  const filter =
-    which === 'pending'
-      ? 'status=eq.pending&order=created_at.asc'
-      : 'status=neq.pending&order=created_at.desc&limit=50';
   const load = async (table: Table, cols: string) => {
-    const res = await s.call(`/rest/v1/${table}?select=${cols}&${filter}`, {}, session.token);
+    const res = await s.call(
+      `/rest/v1/${table}?select=${cols}&${FILTER[which]}`,
+      {},
+      session.token,
+    );
     return ((await res.json()) as Row[]).map((r): QueueItem => ({
       table,
       id: r.id,
@@ -96,6 +107,7 @@ export async function queue(session: Session, which: 'pending' | 'recent'): Prom
       lang: r.lang,
       createdAt: r.created_at,
       status: r.status,
+      reports: r.reports,
       parent: r.idea ?? null,
     }));
   };
@@ -104,12 +116,15 @@ export async function queue(session: Session, which: 'pending' | 'recent'): Prom
     load('idea_comments', `${COLS},idea`),
   ]);
   return [...ideas, ...comments].sort((a, b) =>
-    which === 'pending'
-      ? a.createdAt.localeCompare(b.createdAt)
-      : b.createdAt.localeCompare(a.createdAt),
+    which === 'reported'
+      ? b.reports - a.reports
+      : which === 'pending'
+        ? a.createdAt.localeCompare(b.createdAt)
+        : b.createdAt.localeCompare(a.createdAt),
   );
 }
 
+/** Approve (keep) or reject (remove from the site); either way its reports are settled. */
 export async function decide(
   session: Session,
   item: Pick<QueueItem, 'table' | 'id'>,
@@ -119,7 +134,11 @@ export async function decide(
   if (!s) return;
   await s.call(
     `/rest/v1/${item.table}?id=eq.${encodeURIComponent(item.id)}`,
-    { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status }) },
+    {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ status, reports: 0 }),
+    },
     session.token,
   );
 }

@@ -7,6 +7,7 @@ import {
   savedSession,
   signIn,
   signOut,
+  type Queue,
   type QueueItem,
   type Session,
 } from '../data/moderation';
@@ -20,7 +21,7 @@ export function ModeratePage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<'pending' | 'recent'>('pending');
+  const [tab, setTab] = useState<Queue>('pending');
   const [items, setItems] = useState<QueueItem[] | null>(null);
   const dateFmt = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -138,7 +139,7 @@ export function ModeratePage() {
       </div>
       <div className="mod__bar">
         <div className="seg" role="group" aria-label={m.title}>
-          {(['pending', 'recent'] as const).map((k) => (
+          {(['pending', 'reported', 'recent'] as const).map((k) => (
             <button
               key={k}
               type="button"
@@ -149,7 +150,7 @@ export function ModeratePage() {
                 setTab(k);
               }}
             >
-              {k === 'pending' ? m.pending : m.recent}
+              {k === 'pending' ? m.pending : k === 'reported' ? m.reported : m.recent}
             </button>
           ))}
         </div>
@@ -177,10 +178,11 @@ export function ModeratePage() {
                 <span>
                   {i.name ?? '—'} · {dateFmt.format(new Date(i.createdAt))} · {i.lang}
                 </span>
+                {i.reports > 0 && <span className="mod-item__reports">{m.reports(i.reports)}</span>}
               </div>
               <p className="mod-item__text">{i.text}</p>
               <div className="mod-item__actions">
-                {i.status !== 'approved' && (
+                {(i.status !== 'approved' || tab === 'reported') && (
                   <button
                     type="button"
                     className="btn btn--primary btn--small"
@@ -188,7 +190,7 @@ export function ModeratePage() {
                       void act(i, 'approved');
                     }}
                   >
-                    {m.approve}
+                    {tab === 'reported' ? m.keep : m.approve}
                   </button>
                 )}
                 {i.status !== 'rejected' && (
@@ -199,7 +201,7 @@ export function ModeratePage() {
                       void act(i, 'rejected');
                     }}
                   >
-                    {m.reject}
+                    {tab === 'reported' ? m.remove : m.reject}
                   </button>
                 )}
               </div>

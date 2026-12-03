@@ -15,6 +15,8 @@ function Comments({ store, idea, onAdded }: { store: IdeaStore; idea: Idea; onAd
   const { t, locale } = useI18n();
   const w = t.ideas;
   const [list, setList] = useState<Comment[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [, setTick] = useState(0);
   const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
   useEffect(() => {
@@ -44,11 +46,35 @@ function Comments({ store, idea, onAdded }: { store: IdeaStore; idea: Idea; onAd
             <li key={c.id} className="reply" lang={c.lang}>
               <p className="reply__text">{c.text}</p>
               <span className="reply__meta">
-                {c.name ?? w.anonymous} · {dateFmt.format(new Date(c.createdAt))}
+                {c.name ?? w.anonymous} · {dateFmt.format(new Date(c.createdAt))} ·{' '}
+                <button
+                  type="button"
+                  className="link-btn link-btn--quiet"
+                  disabled={hasReported(c.id)}
+                  onClick={() => {
+                    store
+                      .report(c.id)
+                      .then(() => {
+                        setFailed(false);
+                        setTick((n) => n + 1);
+                        if (!store.shared) setList((l) => l?.filter((x) => x.id !== c.id) ?? null);
+                      })
+                      .catch(() => {
+                        setFailed(true);
+                      });
+                  }}
+                >
+                  {hasReported(c.id) ? w.reported : w.report}
+                </button>
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {failed && (
+        <p className="action-error" role="alert">
+          {w.actionFailed}
+        </p>
       )}
       <PostForm
         kind="comment"
@@ -78,6 +104,8 @@ function IdeaCard({
   const { t, locale } = useI18n();
   const w = t.ideas;
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0);
   const liked = hasLiked(idea.id);
   const reported = hasReported(idea.id);
@@ -99,11 +127,22 @@ function IdeaCard({
             type="button"
             className={liked ? 'chip is-on' : 'chip'}
             aria-pressed={liked}
+            disabled={busy}
             onClick={() => {
-              void store.toggleLike(idea.id).then((now) => {
-                onChange({ ...idea, likes: Math.max(0, idea.likes + (now ? 1 : -1)) });
-                setTick((n) => n + 1);
-              });
+              setBusy(true);
+              store
+                .toggleLike(idea.id)
+                .then((now) => {
+                  setFailed(false);
+                  onChange({ ...idea, likes: Math.max(0, idea.likes + (now ? 1 : -1)) });
+                  setTick((n) => n + 1);
+                })
+                .catch(() => {
+                  setFailed(true);
+                })
+                .finally(() => {
+                  setBusy(false);
+                });
             }}
           >
             ♥ {liked ? w.liked : w.like} · {w.likes(idea.likes)}
@@ -123,16 +162,27 @@ function IdeaCard({
             className="chip chip--quiet"
             disabled={reported}
             onClick={() => {
-              void store.report(idea.id).then(() => {
-                setTick((n) => n + 1);
-                if (!store.shared) onChange(null);
-              });
+              store
+                .report(idea.id)
+                .then(() => {
+                  setFailed(false);
+                  setTick((n) => n + 1);
+                  if (!store.shared) onChange(null);
+                })
+                .catch(() => {
+                  setFailed(true);
+                });
             }}
           >
             {reported ? w.reported : w.report}
           </button>
         </span>
       </div>
+      {failed && (
+        <p className="action-error" role="alert">
+          {w.actionFailed}
+        </p>
+      )}
       {open && (
         <Comments
           store={store}

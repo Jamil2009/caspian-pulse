@@ -475,3 +475,27 @@
     animation: none;
   }
 }
+
+.link-btn--quiet {
+  color: var(--ink-2);
+  font-size: inherit;
+}
+
+.link-btn:disabled {
+  text-decoration: none;
+  cursor: default;
+}
+
+.action-error {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--retreat-ink);
+}
+
+.mod-item__reports {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(226 85 45 / 0.12);
+  color: var(--retreat-ink);
+  font-weight: 700;
+}
