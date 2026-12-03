@@ -241,8 +241,10 @@ export class SupabaseStore implements IdeaStore {
     const res = await fetch(`${this.url}${path}`, {
       ...init,
       headers: {
+        // Supabase's publishable key goes in `apikey` only (it is not a JWT); a signed-in
+        // moderator's token adds `Authorization`.
         apikey: this.key,
-        Authorization: `Bearer ${token ?? this.key}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         'Content-Type': 'application/json',
         ...(init.headers as Record<string, string> | undefined),
       },

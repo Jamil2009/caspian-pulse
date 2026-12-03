@@ -9,7 +9,9 @@
 --   * one post per minute per network address (stored only as a salted hash);
 --   * one like and one report per browser per item; three reports send it back to review.
 
-create extension if not exists pgcrypto;
+-- Supabase keeps extensions in their own schema, so pgcrypto's functions are called as
+-- extensions.digest / extensions.gen_random_bytes below.
+create extension if not exists pgcrypto with schema extensions;
 
 -- ── Tables ──────────────────────────────────────────────────────────────────
 
@@ -55,8 +57,8 @@ create table if not exists public.item_reports (
   primary key (item, voter)
 );
 
--- Who may moderate: add your own user id after creating your account in
--- Authentication → Users:  insert into public.moderators values ('<your user id>');
+-- Who may moderate: after creating your account in Authentication → Users, run
+--   insert into public.moderators (user_id) select id from auth.users where email = 'you@example.com';
 create table if not exists public.moderators (
   user_id uuid primary key references auth.users (id) on delete cascade
 );
@@ -69,12 +71,19 @@ $$;
 -- ── Posting rules ───────────────────────────────────────────────────────────
 
 -- A hash of the caller's address, so the minute limit works without storing addresses.
--- Change the salt to any random text before running.
+-- The salt is random, made once here and readable by no visitor (no policy on the table).
+create table if not exists public.app_secret (salt text not null);
+alter table public.app_secret enable row level security;
+revoke all on public.app_secret from anon, authenticated;
+insert into public.app_secret (salt)
+select encode(extensions.gen_random_bytes(16), 'hex')
+where not exists (select 1 from public.app_secret);
+
 create or replace function public.caller_hash() returns text
-language sql stable as $$
-  select encode(digest(
+language sql stable security definer set search_path = public as $$
+  select encode(extensions.digest(
     coalesce(split_part(current_setting('request.headers', true)::json ->> 'x-forwarded-for', ',', 1), 'unknown')
-    || 'change-this-salt', 'sha256'), 'hex');
+    || (select salt from public.app_secret limit 1), 'sha256'), 'hex');
 $$;
 
 create or replace function public.before_post() returns trigger
@@ -173,9 +182,17 @@ create policy "moderate ideas" on public.ideas for update to authenticated
 drop policy if exists "read approved comments" on public.idea_comments;
 create policy "read approved comments" on public.idea_comments for select
   using (status = 'approved' or public.is_moderator());
+-- Comments only under approved ideas. Visitors may not read an idea's status, so the
+-- check runs with the database's rights inside this function, revealing only yes/no.
+create or replace function public.idea_is_open(idea uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.ideas i where i.id = idea_is_open.idea and i.status = 'approved');
+$$;
+grant execute on function public.idea_is_open(uuid) to anon, authenticated;
+
 drop policy if exists "post comments" on public.idea_comments;
 create policy "post comments" on public.idea_comments for insert to anon, authenticated
-  with check (exists (select 1 from public.ideas i where i.id = idea and i.status = 'approved'));
+  with check (public.idea_is_open(idea));
 drop policy if exists "moderate comments" on public.idea_comments;
 create policy "moderate comments" on public.idea_comments for update to authenticated
   using (public.is_moderator()) with check (public.is_moderator());
