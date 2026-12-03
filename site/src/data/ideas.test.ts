@@ -12,13 +12,14 @@ Object.defineProperty(globalThis, 'localStorage', {
   },
 });
 
-const idea = (id: string, votes: number, createdAt: string): Idea => ({
+const idea = (id: string, likes: number, createdAt: string): Idea => ({
   id,
   text: 'an idea long enough',
   name: null,
   lang: 'en',
   createdAt,
-  votes,
+  likes,
+  comments: 0,
 });
 
 describe('ideas wall rules', () => {
@@ -27,19 +28,25 @@ describe('ideas wall rules', () => {
   });
 
   it('rejects ideas that are too short or too long', () => {
-    expect(validate('   short   ')).toBe('tooShort');
-    expect(validate('x'.repeat(LIMITS.max + 1))).toBe('tooLong');
-    expect(validate('Plant reeds at the new shoreline')).toBeNull();
+    expect(validate('   short   ', 'idea')).toBe('tooShort');
+    expect(validate('x'.repeat(LIMITS.idea.max + 1), 'idea')).toBe('tooLong');
+    expect(validate('Plant reeds at the new shoreline', 'idea')).toBeNull();
+    expect(validate('ok', 'comment')).toBeNull();
+  });
+
+  it('blocks rude words in the text or the name', () => {
+    expect(validate('Plant reeds at the new shoreline, sh1t', 'idea')).toBe('banned');
+    expect(validate('Plant reeds at the new shoreline', 'idea', 'сука')).toBe('banned');
   });
 
   it('allows one idea per minute', () => {
     const now = 1_000_000;
     store.set('caspianpulse.lastPost', String(now - 30_000));
-    expect(validate('Plant reeds at the new shoreline', now)).toBe('wait');
-    expect(validate('Plant reeds at the new shoreline', now + 31_000)).toBeNull();
+    expect(validate('Plant reeds at the new shoreline', 'idea', '', now)).toBe('wait');
+    expect(validate('Plant reeds at the new shoreline', 'idea', '', now + 31_000)).toBeNull();
   });
 
-  it('sorts newest first, or by support with newest breaking ties', () => {
+  it('sorts newest first, or by likes with newest breaking ties', () => {
     const ideas = [
       idea('a', 1, '2026-12-01T10:00:00Z'),
       idea('b', 5, '2026-12-02T10:00:00Z'),

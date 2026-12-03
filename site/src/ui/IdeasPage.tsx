@@ -1,0 +1,276 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useI18n } from '../i18n/context';
+import {
+  createStore,
+  hasLiked,
+  hasReported,
+  sortIdeas,
+  type Comment,
+  type Idea,
+  type IdeaStore,
+} from '../data/ideas';
+import { PostForm } from './PostForm';
+
+function Comments({ store, idea, onAdded }: { store: IdeaStore; idea: Idea; onAdded: () => void }) {
+  const { t, locale } = useI18n();
+  const w = t.ideas;
+  const [list, setList] = useState<Comment[] | null>(null);
+  const dateFmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+
+  useEffect(() => {
+    let alive = true;
+    store
+      .comments(idea.id)
+      .then((c) => {
+        if (alive) setList(c);
+      })
+      .catch(() => {
+        if (alive) setList([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [store, idea.id]);
+
+  return (
+    <div className="thread">
+      {list === null ? (
+        <p className="thread__empty">{w.loading}</p>
+      ) : list.length === 0 ? (
+        <p className="thread__empty">{w.noComments}</p>
+      ) : (
+        <ul className="thread__list">
+          {list.map((c) => (
+            <li key={c.id} className="reply" lang={c.lang}>
+              <p className="reply__text">{c.text}</p>
+              <span className="reply__meta">
+                {c.name ?? w.anonymous} · {dateFmt.format(new Date(c.createdAt))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <PostForm
+        kind="comment"
+        compact
+        send={async (text, name) => {
+          const { comment, outcome } = await store.addComment(idea.id, text, name, locale);
+          if (outcome === 'approved') {
+            setList((l) => [...(l ?? []), comment]);
+            onAdded();
+          }
+          return outcome;
+        }}
+      />
+    </div>
+  );
+}
+
+function IdeaCard({
+  store,
+  idea,
+  onChange,
+}: {
+  store: IdeaStore;
+  idea: Idea;
+  onChange: (i: Idea | null) => void;
+}) {
+  const { t, locale } = useI18n();
+  const w = t.ideas;
+  const [open, setOpen] = useState(false);
+  const [, setTick] = useState(0);
+  const liked = hasLiked(idea.id);
+  const reported = hasReported(idea.id);
+  const dateFmt = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  return (
+    <li className="idea" lang={idea.lang}>
+      <p className="idea__text">{idea.text}</p>
+      <div className="idea__meta">
+        <span>
+          {idea.name ?? w.anonymous} · {dateFmt.format(new Date(idea.createdAt))}
+        </span>
+        <span className="idea__actions">
+          <button
+            type="button"
+            className={liked ? 'chip is-on' : 'chip'}
+            aria-pressed={liked}
+            onClick={() => {
+              if (liked) return;
+              void store.like(idea.id).then(() => {
+                onChange({ ...idea, likes: idea.likes + 1 });
+                setTick((n) => n + 1);
+              });
+            }}
+          >
+            ♥ {liked ? w.liked : w.like} · {w.likes(idea.likes)}
+          </button>
+          <button
+            type="button"
+            className={open ? 'chip is-open' : 'chip'}
+            aria-expanded={open}
+            onClick={() => {
+              setOpen((o) => !o);
+            }}
+          >
+            {open ? w.hideComments : w.showComments(idea.comments)}
+          </button>
+          <button
+            type="button"
+            className="chip chip--quiet"
+            disabled={reported}
+            onClick={() => {
+              void store.report(idea.id).then(() => {
+                setTick((n) => n + 1);
+                if (!store.shared) onChange(null);
+              });
+            }}
+          >
+            {reported ? w.reported : w.report}
+          </button>
+        </span>
+      </div>
+      {open && (
+        <Comments
+          store={store}
+          idea={idea}
+          onAdded={() => {
+            onChange({ ...idea, comments: idea.comments + 1 });
+          }}
+        />
+      )}
+    </li>
+  );
+}
+
+/** The ideas wall on its own page: post, like, comment, report. */
+export function IdeasPage() {
+  const { t, locale } = useI18n();
+  const w = t.ideas;
+  const store = useMemo(() => createStore(), []);
+  const [ideas, setIdeas] = useState<Idea[] | null>(null);
+  const [sort, setSort] = useState<'new' | 'top'>('new');
+
+  useEffect(() => {
+    let alive = true;
+    store
+      .list()
+      .then((list) => {
+        if (alive) setIdeas(list);
+      })
+      .catch(() => {
+        if (alive) setIdeas([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [store]);
+
+  const shown = ideas ? sortIdeas(ideas, sort) : [];
+
+  return (
+    <section className="wall" aria-labelledby="wall-title">
+      <h1 id="wall-title" className="wall__title">
+        {w.title}
+      </h1>
+      <p className="section-lead">{w.lead}</p>
+      <p className="wall__moderated">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" />
+          <path d="M9 12l2 2 4-4" />
+        </svg>
+        {w.moderated}
+      </p>
+      {!store.shared && <p className="wall__demo">{w.demo}</p>}
+
+      <div className="wall__compose">
+        <PostForm
+          kind="idea"
+          send={async (text, name) => {
+            const { idea, outcome } = await store.add(text, name, locale);
+            if (outcome === 'approved') setIdeas((list) => [idea, ...(list ?? [])]);
+            return outcome;
+          }}
+        />
+      </div>
+
+      <div className="wall__bar">
+        <div className="seg" role="group" aria-label={w.title}>
+          {(['new', 'top'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className={sort === k ? 'seg__btn is-on' : 'seg__btn'}
+              aria-pressed={sort === k}
+              onClick={() => {
+                setSort(k);
+              }}
+            >
+              {k === 'new' ? w.sortNew : w.sortTop}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {ideas === null ? (
+        <p className="wall__empty">{w.loading}</p>
+      ) : shown.length === 0 ? (
+        <p className="wall__empty">{w.empty}</p>
+      ) : (
+        <ul className="wall__list">
+          {shown.map((i) => (
+            <IdeaCard
+              key={i.id}
+              store={store}
+              idea={i}
+              onChange={(next) => {
+                setIdeas(
+                  (list) =>
+                    list?.flatMap((x) => (x.id === i.id ? (next ? [next] : []) : [x])) ?? null,
+                );
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** A short invitation on the main page, with the number of ideas so far. */
+export function IdeasTeaser() {
+  const { t } = useI18n();
+  const w = t.ideas;
+  const store = useMemo(() => createStore(), []);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    store
+      .list()
+      .then((l) => {
+        if (alive) setCount(l.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [store]);
+  return (
+    <div className="teaser">
+      <div>
+        <h3 className="sub-title">{w.teaserTitle}</h3>
+        <p>{w.teaserLead(count)}</p>
+      </div>
+      <a className="btn btn--light" href="#/ideas">
+        {w.open}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </a>
+    </div>
+  );
+}

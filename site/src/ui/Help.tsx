@@ -1,7 +1,7 @@
 import { HELP } from '../content';
 import { HELP_SOURCES, ORGS } from '../content/orgs';
 import { useI18n } from '../i18n/context';
-import { IdeasWall } from './IdeasWall';
+import { IdeasTeaser } from './IdeasPage';
 
 const GROUP_ICON: Record<string, string> = {
   everyone: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8c0-3.3 3.1-6 7-6s7 2.7 7 6',
@@ -52,7 +52,7 @@ export function Help() {
         </div>
       ))}
 
-      <IdeasWall />
+      <IdeasTeaser />
 
       <div className="orgs">
         <h3 className="sub-title">{h.orgs.title}</h3>

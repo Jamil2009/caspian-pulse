@@ -5,7 +5,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'public', 'node_modules'] },
+  // The Edge Function runs on Deno with its own types; it is checked when deployed.
+  { ignores: ['dist', 'public', 'node_modules', 'supabase/functions/moderate'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked],

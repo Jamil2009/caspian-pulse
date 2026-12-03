@@ -2,6 +2,7 @@ import '@fontsource-variable/unbounded';
 import '@fontsource-variable/inter';
 import './styles/app.css';
 import './styles/sections.css';
+import './styles/ideas.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nProvider } from './i18n/context';

@@ -54,13 +54,21 @@ OpenStreetMap (piers, ports) ─► leave out artificial shore ┤◄── tran
 
 - **The pulse:** the Caspian’s level since 1993, drawn like a heart trace.
 - **Each beach:** real-colour satellite pictures every five years since 1985, a year slider with playback, the shoreline of each period, the seabed that has become land since 1990, transects coloured by retreat rate, and the 2030 forecast under three scenarios.
-- **How it works:** the method, the checks and the limits in plain words.
-- **What we can do:** why the sea is falling (the Volga brings ~80 % of the inflow; warming adds evaporation), an honest note on what individuals can and cannot change, advice for everyone, for people on the coast (soft new seabed, storm surges, planning) and for schools and municipalities, an **ideas wall**, and **organisations to join** (every link checked by hand).
+- **What we can do:** why the sea is falling (the Volga brings ~80 % of the inflow; warming adds evaporation), an honest note on what individuals can and cannot change, advice for everyone, for people on the coast (soft new seabed, storm surges, planning) and for schools and municipalities, and **organisations to join** (every link checked by hand).
+- **Ideas for the Caspian** (its own page): visitors post ideas, like them and add to them in comments; every post is moderated (below).
 - Four languages, keyboard and screen-reader accessible (axe-core: no violations in any language), 60 fps playback, works offline-first and from mainland China: pictures, data and fonts are self-hosted and a Content-Security-Policy allows no third-party requests.
 
-### Ideas wall
+### Ideas wall and its moderation
 
-Open posting, no sign-up. Guards live in the database (`site/supabase/schema.sql`): 10–500 characters, one post per minute per network address (stored only as a salted hash), one vote and one report per browser per idea, three reports hide an idea. Until a Supabase project is connected the wall runs in a clearly labelled demo mode that keeps ideas in the browser. To connect it: create a Supabase project, run `schema.sql` (change the salt), and set the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+Nothing a visitor writes appears until it has been checked:
+
+1. **Word filter** (`site/supabase/functions/_shared/profanity.ts`): obscene words and slurs in Azerbaijani, Russian, English and Chinese, matched on normalised text (look-alike letters, leetspeak, stretched letters, separators). Roots that also occur inside ordinary words match only at a word start — *рубля* contains *бля*, *götürmək* starts like *göt* — and the tests list such words explicitly. The site runs it for instant feedback; the server runs it again.
+2. **AI moderation** (`site/supabase/functions/moderate`): a Supabase Edge Function sends the post to Claude with the wall’s rules and gets a structured verdict — approve, reject, or review — with a reason for the moderator. The post is passed as untrusted data, so instructions written inside it are ignored. A refusal, an incomplete answer or any error never approves anything: the post waits for a person.
+3. **Human moderator** (`#/moderate`, not linked from the site): signs in with a Supabase account listed in `public.moderators`, sees what is waiting with the AI’s reason, approves or rejects.
+
+The database enforces the rest (`site/supabase/schema.sql`): every new row is forced to *pending*, visitors can read only approved posts and cannot set a status, 10–500 characters per idea and 2–300 per comment, one post per minute per network address (stored only as a salted hash), one like and one report per browser per item, and three reports send a post back to the moderator. Until a Supabase project is connected, the wall runs in a clearly labelled demo mode in the browser (word filter only).
+
+**Connecting it:** create a Supabase project; run `schema.sql` in the SQL editor (change the salt); create your account under Authentication → Users and add its id to `public.moderators`; deploy the function (`supabase functions deploy moderate`) and set the secrets `ANTHROPIC_API_KEY` and `SITE_ORIGIN`; then set the repository variables `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and the next deploy switches the wall on.
 
 ## Run it
 
@@ -73,7 +81,7 @@ python pipeline/sealevel.py                         # Caspian level per period
 python pipeline/measure.py bilgah shikhov north     # shorelines, rates, forecast
 python pipeline/rgb.py bilgah shikhov north         # real-colour pictures
 python pipeline/export.py bilgah shikhov north      # data for the website
-python -m pytest tests                              # 20 tests
+python -m pytest tests                              # 20 tests (the website has 39 more)
 ```
 
 On Windows, keep the Python environment in a folder whose path has only Latin letters: GDAL cannot open its own data files under a Cyrillic path.

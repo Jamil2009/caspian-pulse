@@ -1,14 +1,8 @@
 import type { Locale } from '../i18n/context';
-import { helpAz, methodAz } from './az';
-import { helpEn, methodEn } from './en';
-import { helpRu, methodRu } from './ru';
-import type { HelpContent, MethodContent } from './types';
-import { helpZh, methodZh } from './zh';
+import { helpAz } from './az';
+import { helpEn } from './en';
+import { helpRu } from './ru';
+import type { HelpContent } from './types';
+import { helpZh } from './zh';
 
 export const HELP: Record<Locale, HelpContent> = { az: helpAz, ru: helpRu, en: helpEn, zh: helpZh };
-export const METHOD: Record<Locale, MethodContent> = {
-  az: methodAz,
-  ru: methodRu,
-  en: methodEn,
-  zh: methodZh,
-};

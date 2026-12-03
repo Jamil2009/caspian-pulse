@@ -1,4 +1,4 @@
-import type { HelpContent, MethodContent } from './types';
+import type { HelpContent } from './types';
 
 export const helpEn: HelpContent = {
   title: 'What we can do',
@@ -132,52 +132,4 @@ export const helpEn: HelpContent = {
     ],
   },
   sources: 'Sources',
-};
-
-export const methodEn: MethodContent = {
-  title: 'How it works',
-  lead: 'Free satellite pictures, a little physics and a lot of checking. Everything runs on open data and the code is public.',
-  steps: [
-    {
-      title: '1. Pictures from space',
-      body: 'Landsat satellites (NASA/USGS) have photographed the Caspian every 16 days since 1984, at 30 m per pixel; Sentinel-2 (ESA) since 2015, at 10 m. For every five-year point we take all clear summer pictures, 23 to 130 of them.',
-    },
-    {
-      title: '2. Finding the water',
-      body: 'Water swallows near-infrared light, land reflects it. The water index NDWI = (green − infrared) / (green + infrared) is high over water and low over land. Clouds are masked and the median of all pictures removes waves and wind.',
-    },
-    {
-      title: '3. Drawing the coast',
-      body: 'The shoreline is traced where the index changes fastest, between pixels. Lakes and ponds inland are dropped.',
-    },
-    {
-      title: '4. Measuring every 100 m',
-      body: 'Lines are cast across the coast every 100 m, as in the U.S. Geological Survey’s method (DSAS). On each, a straight-line fit gives the retreat rate and its error.',
-    },
-    {
-      title: '5. Leaving out what isn’t a beach',
-      body: 'Piers and ports come from OpenStreetMap. Walls and embankments are found by physics: if the sea fell by metres but the waterline barely moved, it is concrete. At Bilgah this was then confirmed on the ground.',
-    },
-    {
-      title: '6. The 2030 forecast',
-      body: 'On each line the model learns how many metres the shore moves for each metre the sea drops — the seabed slope in Δx = Δh / tan α. Sea-level scenarios for 2030 then give the future coast.',
-    },
-  ],
-  checks: {
-    title: 'How we know it is right',
-    points: [
-      'Nobody told the program the sea’s history, yet it found the peak around 1995 and the fall since.',
-      'Physics agrees: a 2.4 m drop on a 2.5% seabed slope means about 96 m of retreat; we measured 93 m.',
-      'Two independent satellites draw the same coast to within about 13–15 m.',
-      'A half-pixel misplacement of Landsat pictures (15 m) was found on a seawall that cannot move, and fixed.',
-    ],
-  },
-  limits: {
-    title: 'Limits',
-    points: [
-      'A pixel is 10–30 m, so single years are uncertain by about one pixel; the long-term rate is much more precise.',
-      'The forecast assumes the sea keeps falling at a chosen pace; it is a scenario, not a prophecy.',
-      'A walk along the waterline with GPS on site is the next check.',
-    ],
-  },
 };

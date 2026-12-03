@@ -1,4 +1,4 @@
-import type { HelpContent, MethodContent } from './types';
+import type { HelpContent } from './types';
 
 export const helpAz: HelpContent = {
   title: 'Nə edə bilərik',
@@ -132,52 +132,4 @@ export const helpAz: HelpContent = {
     ],
   },
   sources: 'Mənbələr',
-};
-
-export const methodAz: MethodContent = {
-  title: 'Necə işləyir',
-  lead: 'Pulsuz peyk şəkilləri, bir az fizika və çoxlu yoxlama. Hər şey açıq məlumatlar üzərində qurulub, kod da açıqdır.',
-  steps: [
-    {
-      title: '1. Kosmosdan şəkillər',
-      body: 'Landsat peykləri (NASA/USGS) 1984-cü ildən hər 16 gündən bir Xəzəri piksel başına 30 m dəqiqliklə çəkir; Sentinel-2 (ESA) isə 2015-ci ildən, 10 m. Hər beş illik nöqtə üçün bütün təmiz yay şəkillərini götürürük — 23-dən 130-a qədər.',
-    },
-    {
-      title: '2. Su haradadır',
-      body: 'Su yaxın infraqırmızı işığı udur, quru isə onu əks etdirir. NDWI su indeksi = (yaşıl − İQ) / (yaşıl + İQ) suyun üzərində yüksək, qurunun üzərində aşağı olur. Buludlar maska ilə çıxarılır, bütün şəkillərin medianı isə dalğaları və küləyin təsirini aradan qaldırır.',
-    },
-    {
-      title: '3. Sahil xətti',
-      body: 'Sahil indeksin ən kəskin dəyişdiyi yerdən, pikseldən də dəqiq çəkilir. Qurudakı göllər və gölməçələr çıxarılır.',
-    },
-    {
-      title: '4. Hər 100 m-dən bir ölçmə',
-      body: 'ABŞ Geoloji Xidmətinin metodunda (DSAS) olduğu kimi, hər 100 m-dən bir sahilə perpendikulyar xətt çəkilir. Hər xətt üzrə düz xətt modeli geri çəkilmə sürətini və onun xətasını verir.',
-    },
-    {
-      title: '5. Çimərlik olmayanı saymırıq',
-      body: 'Körpülər və limanlar OpenStreetMap-dən götürülür. Divarları və sahil bəndlərini fizika tapır: dəniz metrlərlə düşüb, su kənarı isə demək olar ki, yerindən tərpənməyibsə, deməli orada betondur. Bilgəhdə bu, sonra yerində təsdiqləndi.',
-    },
-    {
-      title: '6. 2030 proqnozu',
-      body: 'Hər xətt üzrə model dəniz bir metr düşəndə sahilin neçə metr çəkildiyini öyrənir — bu, Δx = Δh / tan α düsturundakı dəniz dibinin mailliyidir. 2030-cu il üçün səviyyə ssenariləri gələcək sahili verir.',
-    },
-  ],
-  checks: {
-    title: 'Bunun düzgün olduğunu haradan bilirik',
-    points: [
-      'Proqrama dənizin tarixini heç kim deməyib, amma o, 1995-ci il ətrafındakı zirvəni və ondan sonrakı düşüşü özü tapıb.',
-      'Fizika ilə üst-üstə düşür: 2,5% mailli dibdə 2,4 m düşüş təxminən 96 m geri çəkilmə deməkdir; ölçülən 93 m-dir.',
-      'İki müstəqil peyk eyni sahili təxminən 13–15 m dəqiqliklə çəkir.',
-      'Landsat şəkillərinin yarım piksel (15 m) sürüşməsi yerindən tərpənə bilməyən beton divarda aşkar edilib və düzəldilib.',
-    ],
-  },
-  limits: {
-    title: 'Məhdudiyyətlər',
-    points: [
-      'Piksel 10–30 m-dir, ona görə ayrıca bir il təxminən bir piksel dəqiqliklə məlumdur; çoxillik sürət isə xeyli dəqiqdir.',
-      'Proqnoz dənizin seçilmiş sürətlə düşməyə davam edəcəyini fərz edir; bu, ssenaridir, kəhanət deyil.',
-      'Növbəti yoxlama — yerində GPS ilə su kənarı boyunca gəzməkdir.',
-    ],
-  },
 };

@@ -4,17 +4,19 @@ import { loadArea, loadLevels } from '../data/load';
 import type { AreaData, Levels } from '../data/types';
 import { BeachView } from './BeachView';
 import { Help } from './Help';
-import { Method } from './Method';
+import { IdeasPage } from './IdeasPage';
+import { ModeratePage } from './ModeratePage';
 import { Pulse } from './Pulse';
+import { useRoute, type Route } from './useRoute';
 
 type AreaKey = 'bilgah' | 'shikhov' | 'north';
 const AREAS: AreaKey[] = ['bilgah', 'shikhov', 'north'];
 
-function Header() {
+function Header({ route }: { route: Route }) {
   const { t, locale, setLocale } = useI18n();
   return (
     <header className="top">
-      <a className="brand" href="#top">
+      <a className="brand" href="#top" aria-label="Caspian Pulse">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path d="M3 14h6l2.5-5 4 14 3-9H29" />
           <path className="brand__wave" d="M3 25c3-2 5-2 8 0s5 2 8 0 5-2 8 0" />
@@ -23,7 +25,9 @@ function Header() {
       </a>
       <nav className="top__nav" aria-label="Sections">
         <a href="#shore">{t.nav.map}</a>
-        <a href="#method">{t.nav.method}</a>
+        <a href="#/ideas" aria-current={route === 'ideas' ? 'page' : undefined}>
+          {t.nav.ideas}
+        </a>
         <a href="#help">{t.nav.help}</a>
       </nav>
       <label className="lang">
@@ -79,9 +83,26 @@ export function App() {
       : null;
   const area = areas[areaKey];
 
+  const route = useRoute();
+
+  if (route !== 'home') {
+    return (
+      <>
+        <Header route={route} />
+        <main id="top" className="page">
+          {route === 'ideas' ? <IdeasPage /> : <ModeratePage />}
+        </main>
+        <footer className="foot">
+          <p>{t.footer.made}</p>
+          <p>{t.footer.data}</p>
+        </footer>
+      </>
+    );
+  }
+
   return (
     <>
-      <Header />
+      <Header route={route} />
       <main id="top">
         <section className="hero">
           <p className="hero__kicker">{t.hero.kicker}</p>
@@ -133,7 +154,6 @@ export function App() {
             <BeachView data={area} name={t.areas[areaKey].name} place={t.areas[areaKey].place} />
           )}
         </section>
-        <Method />
         <Help />
       </main>
       <footer className="foot">

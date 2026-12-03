@@ -29,11 +29,3 @@ export interface HelpContent {
   orgs: { title: string; lead: string; items: OrgText[]; visit: string };
   sources: string;
 }
-
-export interface MethodContent {
-  title: string;
-  lead: string;
-  steps: Tip[];
-  checks: { title: string; points: string[] };
-  limits: { title: string; points: string[] };
-}

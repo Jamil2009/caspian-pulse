@@ -114,16 +114,32 @@ def process(area: Area) -> None:
     background, bg_px = None, None
     for epoch in EPOCHS:
         for sensor, fn in (("landsat", landsat_epoch), ("s2", s2_epoch)):
+            px = area.landsat_res if sensor == "landsat" else area.s2_res
+            stem = f"{epoch.label}_{sensor}"
+            # Resume: a period already built (picture + its summary row) is not downloaded again.
+            if (folder / f"{stem}.npz").exists() and (folder / f"{stem}.json").exists():
+                row = json.loads((folder / f"{stem}.json").read_text())
+                z = np.load(folder / f"{stem}.npz")
+                summary.append(row)
+                lines[(epoch.label, sensor)] = (measure.find_contours(z["sea"].astype(float), 0.5), px)
+                if bg_px is None or px <= bg_px:
+                    background, bg_px = z["ndwi"], px
+                continue
             got = fn(area, epoch)
             if got is None:
                 continue
             stack, ds, n_items, platforms = got
             comp, count = median_composite(stack)
-            t = otsu(comp)
+            try:
+                t = otsu(comp)
+            except ValueError:
+                # Too few clear pixels (e.g. 2009-2011 over the north Caspian, when Landsat 5
+                # was failing and Landsat 7 had stripes): leave the period out.
+                print(area.key, epoch.label, sensor, "skipped: too few clear pixels")
+                continue
             sea = sea_mask(comp, t)
-            px = area.landsat_res if sensor == "landsat" else area.s2_res
             transform = ds.odc.geobox.affine
-            np.savez_compressed(folder / f"{epoch.label}_{sensor}.npz", ndwi=comp, count=count,
+            np.savez_compressed(folder / f"{stem}.npz", ndwi=comp, count=count,
                                 sea=sea, transform=np.array(transform)[:6])
             row = {
                 "epoch": epoch.label, "sensor": sensor, "platforms": platforms,
@@ -133,6 +149,7 @@ def process(area: Area) -> None:
                 "sea_km2": round(float(sea.sum()) * px * px / 1e6, 3),
             }
             summary.append(row)
+            (folder / f"{stem}.json").write_text(json.dumps(row))
             print(area.key, row)
             lines[(epoch.label, sensor)] = (measure.find_contours(sea.astype(float), 0.5), px)
             # Background: the newest picture at the finest pixel size available.
