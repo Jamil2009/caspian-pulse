@@ -41,8 +41,18 @@ MAX_CLOUD = 40  # per scene; clouds inside our small box are masked pixel by pix
 catalog = pystac_client.Client.open(STAC, modifier=planetary_computer.sign_inplace)
 
 
-def summer(items):
-    return [it for it in items if SUMMER[0] <= it.datetime.month <= SUMMER[1]]
+def summer(items, max_days: int | None = None):
+    """Summer images; with `max_days`, only those from the clearest days."""
+    items = [it for it in items if SUMMER[0] <= it.datetime.month <= SUMMER[1]]
+    if max_days is None:
+        return items
+    by_day: dict = {}
+    for it in items:
+        by_day.setdefault(it.datetime.date(), []).append(it)
+    def cloud(day_items):
+        return sum(i.properties.get("eo:cloud_cover", 100) for i in day_items) / len(day_items)
+    days = sorted(by_day.values(), key=cloud)[:max_days]
+    return [it for d in days for it in d]
 
 
 def landsat_epoch(area: Area, epoch: Epoch):
@@ -52,7 +62,8 @@ def landsat_epoch(area: Area, epoch: Epoch):
             bbox=area.bbox,
             datetime=f"{epoch.start}/{epoch.end}",
             query={"eo:cloud_cover": {"lt": MAX_CLOUD}},
-        ).items()
+        ).items(),
+        area.max_days,
     )
     # Landsat 7 after May 2003 has a broken scan-line corrector (stripes of no data); it is
     # fine inside a median as long as other satellites fill the gaps, so it is kept.

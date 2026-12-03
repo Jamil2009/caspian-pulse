@@ -22,6 +22,9 @@ class Area:
     half_length_m: float = 600.0
     # Piers and ports from OpenStreetMap (beaches only: the overview is too big to query).
     use_osm: bool = True
+    # Most days merged per period (None: all). The overview covers ~1.4 million pixels per
+    # image, so a period with 200 days would need over 1 GB; the clearest 60 are plenty.
+    max_days: int | None = None
 
 
 AREAS = {
@@ -31,7 +34,7 @@ AREAS = {
         Area("shikhov", "Shikhov", (49.74, 40.26, 49.85, 40.34)),
         Area("north", "North-east Caspian (Atyrau to Komsomolets Bay)",
              (50.5, 45.3, 53.8, 47.2), landsat_res=200, s2_res=None,
-             spacing_m=2000.0, half_length_m=30000.0, use_osm=False),
+             spacing_m=2000.0, half_length_m=30000.0, use_osm=False, max_days=60),
     ]
 }
 

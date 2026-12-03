@@ -39,7 +39,7 @@ def median_rgb(stack: dict[str, np.ndarray]) -> np.ndarray:
 
 def landsat_rgb(area: Area, start: str, end: str):
     items = summer(catalog.search(collections=["landsat-c2-l2"], bbox=area.bbox, datetime=f"{start}/{end}",
-                                  query={"eo:cloud_cover": {"lt": MAX_CLOUD}}).items())
+                                  query={"eo:cloud_cover": {"lt": MAX_CLOUD}}).items(), area.max_days)
     if not items:
         return None
     native = area.landsat_res == 30
