@@ -48,7 +48,8 @@ export interface IdeaStore {
   readonly shared: boolean;
   list(): Promise<Idea[]>;
   add(text: string, name: string, lang: string): Promise<{ idea: Idea; outcome: Outcome }>;
-  like(id: string): Promise<void>;
+  /** Like, or take the like back if this browser already liked it. Returns the new state. */
+  toggleLike(id: string): Promise<boolean>;
   report(id: string): Promise<void>;
   comments(idea: string): Promise<Comment[]>;
   addComment(
@@ -96,6 +97,12 @@ function addToSet(key: string, id: string): void {
   localStorage.setItem(key, JSON.stringify([...s]));
 }
 
+function removeFromSet(key: string, id: string): void {
+  const s = readSet(key);
+  s.delete(id);
+  localStorage.setItem(key, JSON.stringify([...s]));
+}
+
 export const hasLiked = (id: string): boolean => readSet(LIKED_KEY).has(id);
 export const hasReported = (id: string): boolean => readSet(REPORTED_KEY).has(id);
 
@@ -115,7 +122,7 @@ function markPosted(): void {
   localStorage.setItem(LAST_POST_KEY, String(Date.now()));
 }
 
-class LocalStore implements IdeaStore {
+export class LocalStore implements IdeaStore {
   readonly shared = false;
 
   list(): Promise<Idea[]> {
@@ -137,15 +144,15 @@ class LocalStore implements IdeaStore {
     return Promise.resolve({ idea, outcome: 'approved' as const });
   }
 
-  like(id: string): Promise<void> {
-    if (!hasLiked(id)) {
-      const ideas = readJson<Idea[]>(LOCAL_IDEAS, []).map((i) =>
-        i.id === id ? { ...i, likes: i.likes + 1 } : i,
-      );
-      localStorage.setItem(LOCAL_IDEAS, JSON.stringify(ideas));
-      addToSet(LIKED_KEY, id);
-    }
-    return Promise.resolve();
+  toggleLike(id: string): Promise<boolean> {
+    const liked = hasLiked(id);
+    const ideas = readJson<Idea[]>(LOCAL_IDEAS, []).map((i) =>
+      i.id === id ? { ...i, likes: Math.max(0, i.likes + (liked ? -1 : 1)) } : i,
+    );
+    localStorage.setItem(LOCAL_IDEAS, JSON.stringify(ideas));
+    if (liked) removeFromSet(LIKED_KEY, id);
+    else addToSet(LIKED_KEY, id);
+    return Promise.resolve(!liked);
   }
 
   report(id: string): Promise<void> {
@@ -281,13 +288,15 @@ export class SupabaseStore implements IdeaStore {
     return { idea, outcome: 'pending' as const };
   }
 
-  async like(id: string): Promise<void> {
-    if (hasLiked(id)) return;
-    await this.call('/rest/v1/rpc/like_idea', {
+  async toggleLike(id: string): Promise<boolean> {
+    const liked = hasLiked(id);
+    await this.call(`/rest/v1/rpc/${liked ? 'unlike_idea' : 'like_idea'}`, {
       method: 'POST',
       body: JSON.stringify({ idea: id, voter: voterId() }),
     });
-    addToSet(LIKED_KEY, id);
+    if (liked) removeFromSet(LIKED_KEY, id);
+    else addToSet(LIKED_KEY, id);
+    return !liked;
   }
 
   async report(id: string): Promise<void> {

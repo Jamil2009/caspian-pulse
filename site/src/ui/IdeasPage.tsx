@@ -100,9 +100,8 @@ function IdeaCard({
             className={liked ? 'chip is-on' : 'chip'}
             aria-pressed={liked}
             onClick={() => {
-              if (liked) return;
-              void store.like(idea.id).then(() => {
-                onChange({ ...idea, likes: idea.likes + 1 });
+              void store.toggleLike(idea.id).then((now) => {
+                onChange({ ...idea, likes: Math.max(0, idea.likes + (now ? 1 : -1)) });
                 setTick((n) => n + 1);
               });
             }}

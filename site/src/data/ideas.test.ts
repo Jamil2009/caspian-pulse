@@ -57,3 +57,20 @@ describe('ideas wall rules', () => {
     expect(sortIdeas(ideas.slice(0, 2), 'top').map((i) => i.id)).toEqual(['b', 'a']);
   });
 });
+
+describe('likes', () => {
+  beforeEach(() => {
+    store.clear();
+  });
+
+  it('a second click takes the like back', async () => {
+    // The in-browser store: tests never touch the real database.
+    const { LocalStore } = await import('./ideas');
+    const wall = new LocalStore();
+    const { idea } = await wall.add('Plant reeds at the new shoreline', '', 'en');
+    expect(await wall.toggleLike(idea.id)).toBe(true);
+    expect((await wall.list())[0]?.likes).toBe(1);
+    expect(await wall.toggleLike(idea.id)).toBe(false);
+    expect((await wall.list())[0]?.likes).toBe(0);
+  });
+});

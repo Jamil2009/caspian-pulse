@@ -145,6 +145,17 @@ begin
 end;
 $$;
 
+-- A second click takes the like back.
+create or replace function public.unlike_idea(idea uuid, voter uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from public.idea_likes l where l.idea = unlike_idea.idea and l.voter = unlike_idea.voter;
+  if found then
+    update public.ideas set likes = greatest(likes - 1, 0) where id = unlike_idea.idea;
+  end if;
+end;
+$$;
+
 -- Three reports send an approved item back to the moderator.
 create or replace function public.report_item(item uuid, voter uuid) returns void
 language plpgsql security definer set search_path = public as $$
@@ -214,4 +225,5 @@ grant update (status) on public.ideas, public.idea_comments to authenticated;
 
 revoke all on public.idea_likes, public.item_reports, public.moderators from anon;
 grant execute on function public.like_idea(uuid, uuid) to anon, authenticated;
+grant execute on function public.unlike_idea(uuid, uuid) to anon, authenticated;
 grant execute on function public.report_item(uuid, uuid) to anon, authenticated;
