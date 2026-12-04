@@ -2,7 +2,7 @@
 
 **How far has the Caspian Sea retreated from your beach, and where will the water be in 2030?** Caspian Pulse measures it from 40 years of free satellite pictures, beach by beach, and turns it into a website anyone can use: real satellite photos with a year slider, the shoreline of every period, a 2030 forecast, and a practical guide to what people can do.
 
-**Live site:** https://caspianpulse.com (also https://jamil2009.github.io/caspian-pulse/) · four languages: Azərbaycanca, Русский, English, 中文
+**Live site:** https://jamil2009.github.io/caspian-pulse/ (soon also caspianpulse.com) · four languages: Azərbaycanca, Русский, English, 中文
 
 > **中文简介.** 里海水位自 1995 年以来下降了约 2.6 米。Caspian Pulse 利用 40 年来的免费卫星图像（Landsat、Sentinel-2），逐个海滩测量海岸线后退了多少，并结合海底坡度预测 2030 年的海岸线位置。网站提供真实的卫星照片与年份滑块、2030 年预测、实用建议、想法墙，以及可以加入的环保组织。全部数据自托管，可离线使用，在中国大陆也能正常访问。
 

@@ -5,6 +5,21 @@
   "description": "Caspian Pulse: how far the Caspian Sea has retreated, measured from 40 years of satellite images, with a 2030 forecast and ways to help.",
   "author": "Jamil Faraj",
   "license": "MIT",
+  "homepage": "https://jamil2009.github.io/caspian-pulse/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Jamil2009/caspian-pulse.git"
+  },
+  "keywords": [
+    "caspian-sea",
+    "remote-sensing",
+    "landsat",
+    "sentinel-2",
+    "shoreline",
+    "climate",
+    "react",
+    "typescript"
+  ],
   "type": "module",
   "engines": {
     "node": ">=20.19"
