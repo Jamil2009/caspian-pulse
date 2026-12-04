@@ -19,8 +19,10 @@ The Caspian is the world’s largest lake and it is falling fast: about **2.6 m 
 | Seabed slope (measured)                     | 2.5 %                   | 2.4 %                       |
 | Shoreline vs sea level, median R²           | 0.90                    | 0.97                        |
 | **More by 2030** if the sea keeps falling 20 cm/yr | **+40 m**        | **+42 m**                   |
-| Seabed that was sea in 1990, in the frame   | 103 ha                  | 106 ha                      |
+| Seabed that was sea in 1995, in the frame   | 133 ha                  | 129 ha                      |
 | Landsat vs Sentinel-2 shoreline, median gap | 13 m                    | 15 m                        |
+
+**North Caspian overview** (Atyrau to Komsomolets Bay, 200 m pixels): the sea in this frame shrank from 37,390 km² (1995) to 26,514 km² (2025) — almost **11,000 km², 29 %**. The coast moved out by a median of **5.9 km**, up to 27 km in places; the seabed slope is about 0.05 %, so each metre of fall uncovers roughly 2 km.
 
 ## How it works
 
@@ -53,7 +55,7 @@ OpenStreetMap (piers, ports) ─► leave out artificial shore ┤◄── tran
 ## The website
 
 - **The pulse:** the Caspian’s level since 1993, drawn like a heart trace.
-- **Each beach:** real-colour satellite pictures every five years since 1985, a year slider with playback, the shoreline of each period, the seabed that has become land since 1990, transects coloured by retreat rate, and the 2030 forecast under three scenarios.
+- **Each beach:** real-colour satellite pictures every five years since 1985, a year slider with playback, the shoreline of each period, the seabed that has become land since 1995, transects coloured by retreat rate, and the 2030 forecast under three scenarios.
 - **What we can do:** why the sea is falling (the Volga brings ~80 % of the inflow; warming adds evaporation), an honest note on what individuals can and cannot change, advice for everyone, for people on the coast (soft new seabed, storm surges, planning) and for schools and municipalities, and **organisations to join** (every link checked by hand).
 - **Ideas for the Caspian** (its own page): visitors post ideas, like them and add to them in comments; every post passes a word filter and a moderator (below).
 - Four languages, keyboard and screen-reader accessible (axe-core: no violations in any language), 60 fps playback, works offline-first and from mainland China: pictures, data and fonts are self-hosted and a Content-Security-Policy allows no third-party requests.

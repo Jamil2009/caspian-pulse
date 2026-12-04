@@ -56,9 +56,11 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
   const [showTransects, setShowTransects] = useState(false);
   const [showNewLand, setShowNewLand] = useState(true);
   const year = years[index] ?? years[years.length - 1] ?? 0;
-  const firstLineYear = lineYears[0];
   const lineYear = [...lineYears].reverse().find((y) => y <= year);
   const newLand = data.uncovered;
+  // The comparison coast: the sea's peak (1995) when available, so the line, the yellow
+  // area and the numbers all start from the same year.
+  const firstLineYear = newLand && lineYears.includes(newLand.from) ? newLand.from : lineYears[0];
   const layerYears = newLand ? Object.keys(newLand.hectares).map(Number) : [];
   const layerYear = [...layerYears].sort((a, b) => b - a).find((y) => y <= year);
   const hectares = layerYear !== undefined ? (newLand?.hectares[String(layerYear)] ?? 0) : 0;

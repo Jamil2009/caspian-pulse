@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
+from shapely.geometry import LineString
 
 from areas import AREAS, Area
 
@@ -45,15 +46,18 @@ def project(coords, to_utm: Transformer, t) -> list[list[float]]:
 
 
 def simplify(points: list[list[float]], tol: float = 0.4) -> list[list[float]]:
-    """Drop points closer than `tol` pixels to the previous kept one (lines stay smooth)."""
+    """Douglas-Peucker simplification in picture pixels: the line keeps its shape within `tol`."""
     if len(points) < 3:
         return points
-    kept = [points[0]]
-    for p in points[1:-1]:
-        if abs(p[0] - kept[-1][0]) + abs(p[1] - kept[-1][1]) >= tol:
-            kept.append(p)
-    kept.append(points[-1])
-    return kept
+    line = LineString(points).simplify(tol, preserve_topology=False)
+    return [[round(x, 1), round(y, 1)] for x, y in line.coords]
+
+
+def shore_tolerance(area: Area) -> tuple[float, float]:
+    """(simplify tolerance, shortest piece kept), in pixels. The overview's coast has
+    thousands of islets and reed patches; at 200 m per pixel the ones shorter than ~2 km
+    add weight without adding meaning."""
+    return (1.0, 10.0) if area.s2_res is None else (0.4, 0.0)
 
 
 def uncovered_layers(area: Area, folder: Path, size: tuple[int, int]) -> dict:
@@ -70,12 +74,17 @@ def uncovered_layers(area: Area, folder: Path, size: tuple[int, int]) -> dict:
     years = sorted(y for (y, s) in data if s == "landsat")
     if not years:
         return {}
-    first = years[0]
+    # Counted from the sea's peak (1995), like every other number on the site.
+    from measure import FALL_FROM
+
+    first = FALL_FROM if FALL_FROM in years else years[0]
     base_sea = data[(first, "landsat")][1]
     px_m = abs(data[(first, "landsat")][3][0])
     colour = np.array([255, 208, 63], dtype=np.uint8)  # the site's forecast yellow
     out = {"from": first, "hectares": {}}
-    for y in years[1:]:
+    for old in folder.glob("new-land-*.png"):  # layers from an earlier export
+        old.unlink()
+    for y in [y for y in years if y > first]:
         sea = data[(y, "landsat")][1]
         if sea.shape != base_sea.shape:
             continue
@@ -109,9 +118,13 @@ def process(area: Area) -> dict:
 
     shores_gj = json.loads((OUT / area.key / "shorelines.geojson").read_text())
     shorelines: dict[str, list] = {}
+    tol, shortest = shore_tolerance(area)
     for feat in shores_gj["features"]:
         y = str(feat["properties"]["year"])
-        shorelines.setdefault(y, []).append(simplify(project(feat["geometry"]["coordinates"], to_utm, t)))
+        pts = project(feat["geometry"]["coordinates"], to_utm, t)
+        if shortest and LineString(pts).length < shortest:
+            continue
+        shorelines.setdefault(y, []).append(simplify(pts, tol))
 
     tr_gj = json.loads((OUT / area.key / "transects.geojson").read_text())
     transects = []
