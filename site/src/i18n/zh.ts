@@ -31,7 +31,7 @@ export const zh: Dict = {
     scenarioLabel: '如果水位继续下降：',
     measurements: '显示测量线',
     showNewLand: '突出显示变成陆地的海底',
-    newLand: (ha: string, from: number) => `${from} 年还是海的 ${ha} 公顷海底`,
+    newLand: (area: string, from: number) => `${from} 年还是海的 ${area}海底`,
     newLandNote: '包括施工填出的土地。',
     legendRate: '海水后退速度，米/年',
     legendFixed: '护墙或堤岸',
@@ -117,7 +117,7 @@ export const zh: Dict = {
     comment: '评论',
     refresh: '刷新',
   },
-  units: { m: '米', mYr: '米/年', km: '公里' },
+  units: { m: '米', mYr: '米/年', km: '公里', ha: '公顷', km2: '平方公里' },
   footer: {
     made: '作者：Jamil Faraj，巴库。',
     data: '数据：Landsat（NASA/USGS）；包含经修改的 Copernicus Sentinel 数据 2015–2025（欧洲航天局）；里海水位：NASA 全球水体监测；码头和港口 © OpenStreetMap 贡献者。',

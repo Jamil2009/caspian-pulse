@@ -30,7 +30,7 @@ export const en = {
     scenarioLabel: 'If the sea keeps falling by',
     measurements: 'Show measurements',
     showNewLand: 'Highlight land that was sea',
-    newLand: (ha: string, from: number) => `${ha} ha of seabed that was sea in ${from}`,
+    newLand: (area: string, from: number) => `${area} of seabed that was sea in ${from}`,
     newLandNote: 'Includes land filled in by construction.',
     legendRate: 'Sea retreat, m/year',
     legendFixed: 'Wall or embankment',
@@ -117,7 +117,7 @@ export const en = {
     comment: 'Comment',
     refresh: 'Refresh',
   },
-  units: { m: 'm', mYr: 'm/yr', km: 'km' },
+  units: { m: 'm', mYr: 'm/yr', km: 'km', ha: 'ha', km2: 'km²' },
   footer: {
     made: 'Made by Jamil Faraj, Baku.',
     data: 'Data: Landsat (NASA/USGS); contains modified Copernicus Sentinel data 2015–2025 (ESA); Caspian level: NASA Global Water Monitor; piers and ports © OpenStreetMap contributors.',

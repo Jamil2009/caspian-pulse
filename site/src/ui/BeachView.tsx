@@ -255,33 +255,35 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
       </div>
 
       <div className="options">
-        <fieldset className="seg">
-          <legend>{t.beach.scenarioLabel}</legend>
-          <button
-            type="button"
-            className={scenario === null ? 'seg__btn is-on' : 'seg__btn'}
-            aria-pressed={scenario === null}
-            onClick={() => {
-              setScenario(null);
-            }}
-          >
-            —
-          </button>
-          {SCENARIOS.map((k) => (
+        {!overview && (
+          <fieldset className="seg">
+            <legend>{t.beach.scenarioLabel}</legend>
             <button
-              key={k}
               type="button"
-              className={scenario === k ? 'seg__btn is-on' : 'seg__btn'}
-              aria-pressed={scenario === k}
+              className={scenario === null ? 'seg__btn is-on' : 'seg__btn'}
+              aria-pressed={scenario === null}
               onClick={() => {
-                setScenario(k);
-                setIndex(years.length - 1);
+                setScenario(null);
               }}
             >
-              {t.beach.scenario[k]}
+              —
             </button>
-          ))}
-        </fieldset>
+            {SCENARIOS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={scenario === k ? 'seg__btn is-on' : 'seg__btn'}
+                aria-pressed={scenario === k}
+                onClick={() => {
+                  setScenario(k);
+                  setIndex(years.length - 1);
+                }}
+              >
+                {t.beach.scenario[k]}
+              </button>
+            ))}
+          </fieldset>
+        )}
         {newLand && (
           <label className="switch">
             <input
@@ -294,16 +296,18 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
             <span>{t.beach.showNewLand}</span>
           </label>
         )}
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={showTransects}
-            onChange={(e) => {
-              setShowTransects(e.target.checked);
-            }}
-          />
-          <span>{t.beach.measurements}</span>
-        </label>
+        {!overview && (
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={showTransects}
+              onChange={(e) => {
+                setShowTransects(e.target.checked);
+              }}
+            />
+            <span>{t.beach.measurements}</span>
+          </label>
+        )}
       </div>
 
       <ul className="legend">
@@ -319,7 +323,13 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
         )}
         {showNewLand && newLand && hectares > 0 && (
           <li>
-            <i className="key key--newland" /> {t.beach.newLand(num(hectares), newLand.from)}
+            <i className="key key--newland" />{' '}
+            {t.beach.newLand(
+              hectares >= 10_000
+                ? `${num(hectares / 100)} ${t.units.km2}`
+                : `${num(hectares)} ${t.units.ha}`,
+              newLand.from,
+            )}
           </li>
         )}
         {scenario && (

@@ -32,7 +32,7 @@ export const ru: Dict = {
     scenarioLabel: 'Если море продолжит падать на',
     measurements: 'Показать измерения',
     showNewLand: 'Подсветить дно, ставшее сушей',
-    newLand: (ha: string, from: number) => `${ha} га дна, которое в ${from} году было морем`,
+    newLand: (area: string, from: number) => `${area} дна, которое в ${from} году было морем`,
     newLandNote: 'Включая землю, насыпанную при строительстве.',
     legendRate: 'Отступление моря, м/год',
     legendFixed: 'Стена или набережная',
@@ -131,7 +131,7 @@ export const ru: Dict = {
     comment: 'Комментарий',
     refresh: 'Обновить',
   },
-  units: { m: 'м', mYr: 'м/год', km: 'км' },
+  units: { m: 'м', mYr: 'м/год', km: 'км', ha: 'га', km2: 'км²' },
   footer: {
     made: 'Сделал Джамиль Фарадж, Баку.',
     data: 'Данные: Landsat (NASA/USGS); содержит изменённые данные Copernicus Sentinel 2015–2025 (ESA); уровень Каспия: NASA Global Water Monitor; причалы и порты © участники OpenStreetMap.',

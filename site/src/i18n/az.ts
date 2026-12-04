@@ -50,7 +50,7 @@ export const az: Dict = {
     scenarioLabel: 'Dəniz düşməyə davam etsə:',
     measurements: 'Ölçmələri göstər',
     showNewLand: 'Quruya çevrilən dibi göstər',
-    newLand: (ha: string, from: number) => `${y(from)} ildə dəniz olan ${ha} ha dib`,
+    newLand: (area: string, from: number) => `${y(from)} ildə dəniz olan ${area} dib`,
     newLandNote: 'Tikinti zamanı doldurulmuş torpaq da daxildir.',
     legendRate: 'Dənizin geri çəkilməsi, m/il',
     legendFixed: 'Divar və ya sahil bəndi',
@@ -137,7 +137,7 @@ export const az: Dict = {
     comment: 'Şərh',
     refresh: 'Yenilə',
   },
-  units: { m: 'm', mYr: 'm/il', km: 'km' },
+  units: { m: 'm', mYr: 'm/il', km: 'km', ha: 'ha', km2: 'km²' },
   footer: {
     made: 'Müəllif: Jamil Faraj, Bakı.',
     data: 'Məlumatlar: Landsat (NASA/USGS); dəyişdirilmiş Copernicus Sentinel məlumatları 2015–2025 (ESA); Xəzərin səviyyəsi: NASA Global Water Monitor; körpülər və limanlar © OpenStreetMap iştirakçıları.',
