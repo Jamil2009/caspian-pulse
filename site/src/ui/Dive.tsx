@@ -52,7 +52,9 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {
-    fetch(`${base}hero/hero.json`)
+    // no-cache: always ask whether a newer file exists (GitHub Pages lets browsers keep files
+    // for 10 minutes, which hid a newly added video from returning visitors)
+    fetch(`${base}hero/hero.json`, { cache: 'no-cache' })
       .then((r) => (r.ok ? (r.json() as Promise<HeroData>) : null))
       .then(setData)
       .catch(() => undefined);
