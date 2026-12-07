@@ -192,7 +192,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       // The video belongs to the rise only. (The dive ends lower than the rise starts, so judging
       // by height alone brought the waves back over Bilgah at the end.)
       const videoScale = p < 0.34 ? Math.min(1, mppLow / mpp) : 0;
-      const videoOn = video ? videoScale > 0.82 : false; // still fully opaque
+      const videoOn = video ? videoScale > 0.95 : false; // still fully opaque
       placed.forEach((pl, i) => {
         const img = imgs[i];
         if (!img) return;
@@ -252,13 +252,19 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         marker.style.opacity = window4(0.16, 0.24, 0.42, 0.52, p).toFixed(3);
       }
       if (video) {
-        // the video is the nearest layer: it shrinks with the camera and dissolves into the
-        // satellite picture beneath it (transform and opacity only: both run on the GPU)
-        const s = still ? 1 : videoScale;
-        const o = still ? 1 : 1 - smooth(0.82, 0.45, s);
-        video.style.transform = `scale(${Math.max(s, 0.01).toFixed(4)})`;
+        // Full screen the whole time (shrinking it showed its rectangular edges): it simply
+        // dissolves into the satellite picture as the camera starts to climb, and stops
+        // decoding once gone, so phones spend nothing on it during the flight.
+        const o = still ? 1 : smooth(0.55, 0.95, videoScale);
         video.style.opacity = o.toFixed(3);
         video.style.visibility = o < 0.005 ? 'hidden' : 'visible';
+        if (video instanceof HTMLVideoElement) {
+          if (o < 0.005) {
+            if (!video.paused) video.pause();
+          } else if (video.paused) {
+            video.play().catch(() => undefined);
+          }
+        }
       }
       for (const el of parts) {
         const [a, b, c, e] = (el.dataset.show ?? '0,0,1,1').split(',').map(Number) as [
