@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { useI18n } from '../i18n/context';
 import {
   HttpError,
@@ -20,19 +20,44 @@ interface Props {
   /** Sends the post; resolves with what moderation decided. */
   send: (text: string, name: string) => Promise<Outcome>;
   compact?: boolean;
+  /** Text to start with, e.g. a sentence starter chosen on the main page. */
+  initialText?: string;
+  /** Put the cursor in the text box when the page opens. */
+  autoFocus?: boolean;
 }
 
 /** The form for an idea or a comment: limits, word filter, honeypot, moderation result. */
-export function PostForm({ kind, send, compact = false }: Props) {
+export function PostForm({
+  kind,
+  send,
+  compact = false,
+  initialText = '',
+  autoFocus = false,
+}: Props) {
   const { t } = useI18n();
   const w = t.ideas;
   const ids = useId();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [name, setName] = useState('');
   const [trap, setTrap] = useState('');
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const textRef = useRef<HTMLTextAreaElement>(null);
   const lim = LIMITS[kind];
+
+  useEffect(() => {
+    if (!autoFocus) return;
+    // After the page has scrolled to the top on opening, bring the form into view and type-ready.
+    const id = window.setTimeout(() => {
+      const el = textRef.current;
+      if (!el) return;
+      el.scrollIntoView({ block: 'center' });
+      el.focus({ preventScroll: true });
+      el.setSelectionRange(el.value.length, el.value.length);
+    }, 50);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [autoFocus]);
 
   const message = (s: Status): string => {
     if (s.kind === 'done') {

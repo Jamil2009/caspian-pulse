@@ -88,12 +88,22 @@ export const en = {
     commentPosted: 'Comment added.',
     commentPending: 'Your comment is waiting for the moderator.',
     commentRejected: 'This comment did not pass the check.',
-    teaserTitle: 'Ideas wall',
     teaserLead: (n: number) =>
       n === 0
         ? 'Be the first to share an idea to help the Caspian.'
         : `${n === 1 ? '1 idea' : `${n} ideas`} from people so far. Read them, like them, add your own.`,
-    open: 'Open the ideas wall',
+    open: 'Read the ideas',
+    calloutKicker: 'Your voice',
+    calloutTitle: 'What would you do for the Caspian?',
+    calloutLead:
+      'Share an idea or simply your opinion. Others can like it and add to it, and the best ideas rise to the top.',
+    calloutStart: 'Not sure how to start? Pick a beginning:',
+    starters: [
+      'At my school we could…',
+      'On the beach near my home I noticed…',
+      'Everyone in Baku could…',
+    ],
+    calloutShare: 'Share your idea',
   },
   mod: {
     title: 'Moderation',

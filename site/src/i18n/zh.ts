@@ -88,12 +88,18 @@ export const zh: Dict = {
     commentPosted: '评论已发布。',
     commentPending: '你的评论正在等待管理员审核。',
     commentRejected: '这条评论未通过审核。',
-    teaserTitle: '想法墙',
     teaserLead: (n: number) =>
       n > 0
         ? `已经有 ${n} 条来自大家的想法。去看看、点个赞，也写下你的想法。`
         : '成为第一个分享如何帮助里海的人。',
-    open: '打开想法墙',
+    open: '看看大家的想法',
+    calloutKicker: '你的声音',
+    calloutTitle: '你会为里海做些什么？',
+    calloutLead:
+      '分享你的想法，或者只是说说你的看法。其他人可以点赞、补充，最好的想法会排到最前面。',
+    calloutStart: '不知道从哪里开始？选一个开头：',
+    starters: ['在我们学校，我们可以……', '我在家附近的海滩上发现……', '巴库的每个人都可以……'],
+    calloutShare: '分享你的想法',
   },
   mod: {
     title: '内容审核',

@@ -4,7 +4,7 @@ import { loadArea, loadLevels } from '../data/load';
 import type { AreaData, Levels } from '../data/types';
 import { BeachView } from './BeachView';
 import { Help } from './Help';
-import { IdeasPage } from './IdeasPage';
+import { IdeasCallout, IdeasPage } from './IdeasPage';
 import { ModeratePage } from './ModeratePage';
 import { Pulse } from './Pulse';
 import { useRoute, type Route } from './useRoute';
@@ -154,6 +154,7 @@ export function App() {
             <BeachView data={area} name={t.areas[areaKey].name} place={t.areas[areaKey].place} />
           )}
         </section>
+        <IdeasCallout />
         <Help />
       </main>
       <footer className="foot">

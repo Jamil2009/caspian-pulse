@@ -108,12 +108,22 @@ export const az: Dict = {
     commentPosted: 'Şərh əlavə edildi.',
     commentPending: 'Şərhiniz moderatorun yoxlamasını gözləyir.',
     commentRejected: 'Şərh yoxlamadan keçmədi.',
-    teaserTitle: 'İdeyalar divarı',
     teaserLead: (n: number) =>
       n > 0
         ? `İnsanlardan artıq ${n} ideya var. Oxuyun, bəyənin, öz ideyanızı əlavə edin.`
         : 'Xəzərə necə kömək etməyi ilk siz təklif edin.',
-    open: 'İdeyalar divarını aç',
+    open: 'İdeyaları oxu',
+    calloutKicker: 'Sizin səsiniz',
+    calloutTitle: 'Xəzər üçün siz nə edərdiniz?',
+    calloutLead:
+      'İdeyanızı və ya sadəcə fikrinizi paylaşın. Başqaları onu bəyənə və tamamlaya bilər, ən yaxşı ideyalar yuxarı qalxır.',
+    calloutStart: 'Necə başlayacağınızı bilmirsiniz? Bir başlanğıc seçin:',
+    starters: [
+      'Məktəbimizdə biz edə bilərdik…',
+      'Evimizin yaxınlığındakı çimərlikdə gördüm ki…',
+      'Bakıda hər kəs edə bilərdi…',
+    ],
+    calloutShare: 'İdeyanı paylaş',
   },
   mod: {
     title: 'Moderasiya',

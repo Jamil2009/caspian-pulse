@@ -323,40 +323,203 @@
   color: var(--ink-2);
 }
 
-/* ── Teaser on the main page ─────────────────────────────────────────────── */
+/* ── "Share your idea" card on the main page ─────────────────────────────── */
 
-.teaser {
+.callout {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: var(--wrap);
+  margin: clamp(56px, 9vh, 104px) auto 0;
+  padding: clamp(28px, 5vw, 64px) clamp(24px, 5vw, 64px) clamp(84px, 9vw, 120px);
+  border-radius: calc(var(--r) * 2);
+  background:
+    radial-gradient(90% 120% at 100% 0%, rgb(255 207 63 / 0.18), transparent 60%),
+    radial-gradient(120% 140% at 0% 0%, #1b8f9c 0%, var(--sea) 42%, #0a3c47 100%);
+  color: #fff;
+  scroll-margin-top: 60px;
+}
+
+.callout__body {
+  position: relative;
+  max-width: 760px;
+}
+
+.callout__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:lang(zh) .callout__kicker {
+  letter-spacing: 0.02em;
+}
+
+.callout__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--forecast);
+  box-shadow: 0 0 0 0 rgb(255 207 63 / 0.7);
+  animation: callout-ping 2.2s var(--ease) infinite;
+}
+
+.callout__title {
+  margin-top: 18px;
+  max-width: 18ch;
+  font: 700 clamp(30px, 4.6vw, 56px) / 1.05 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+:lang(zh) .callout__title {
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.callout__lead {
+  margin-top: 18px;
+  max-width: 56ch;
+  font-size: clamp(16px, 1.5vw, 19px);
+  color: #d6eef0;
+  text-wrap: pretty;
+}
+
+.callout__count {
+  margin-top: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--forecast);
+}
+
+.callout__start {
+  margin-top: 28px;
+  font-size: 14px;
+  color: #b9dde1;
+}
+
+.callout__starters {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 32px;
-  margin-top: 72px;
-  padding: clamp(24px, 4vw, 40px);
-  border-radius: calc(var(--r) * 1.5);
-  background: var(--ink);
-  color: var(--paper);
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.teaser .sub-title {
-  font-size: clamp(24px, 3vw, 36px);
-}
-
-.teaser p {
-  margin-top: 8px;
-  max-width: 52ch;
-  color: #c4ccd0;
-}
-
-.btn--light {
-  padding: 15px 22px;
+.callout__starters a {
+  display: inline-block;
+  padding: 10px 16px;
+  border: 1px solid rgb(255 255 255 / 0.35);
   border-radius: 999px;
-  background: var(--paper);
-  color: var(--ink);
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-size: 15px;
+  text-decoration: none;
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease);
 }
 
-.btn--light:hover {
-  background: #fff;
+.callout__starters a:hover {
+  transform: translateY(-2px);
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.callout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.btn--sun,
+.btn--ghost {
+  padding: 16px 24px;
+  border-radius: 999px;
+}
+
+.btn--sun {
+  background: var(--forecast);
+  color: var(--ink);
+  box-shadow: 0 10px 30px -10px rgb(255 207 63 / 0.7);
+}
+
+.btn--sun:hover {
+  background: #ffd95e;
+  transform: translateY(-1px);
+}
+
+.btn--ghost {
+  border: 1px solid rgb(255 255 255 / 0.5);
+  color: #fff;
+  background: transparent;
+}
+
+.btn--ghost:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+/* a big outlined speech bubble behind the text */
+.callout__bubble {
+  position: absolute;
+  z-index: -1;
+  top: clamp(-10px, 2vw, 30px);
+  right: clamp(-60px, -2vw, 20px);
+  width: clamp(220px, 34vw, 420px);
+  fill: none;
+  stroke: rgb(255 255 255 / 0.13);
+  stroke-width: 3;
+}
+
+/* two slow waves along the bottom edge */
+.callout__waves {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: clamp(70px, 9vw, 110px);
+  animation: callout-waves 18s linear infinite;
+}
+
+.callout__waves path:first-child {
+  fill: rgb(255 255 255 / 0.08);
+}
+
+.callout__waves path:last-child {
+  fill: rgb(255 255 255 / 0.12);
+}
+
+@keyframes callout-waves {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes callout-ping {
+  70% {
+    box-shadow: 0 0 0 10px rgb(255 207 63 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(255 207 63 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout__waves,
+  .callout__dot {
+    animation: none;
+  }
 }
 
 /* ── Moderation ──────────────────────────────────────────────────────────── */

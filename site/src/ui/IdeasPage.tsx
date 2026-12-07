@@ -203,6 +203,7 @@ export function IdeasPage() {
   const store = useMemo(() => createStore(), []);
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [sort, setSort] = useState<'new' | 'top'>('new');
+  const [intent] = useState(() => composeIntent(w.starters));
 
   useEffect(() => {
     let alive = true;
@@ -239,6 +240,8 @@ export function IdeasPage() {
       <div className="wall__compose">
         <PostForm
           kind="idea"
+          initialText={intent.text}
+          autoFocus={intent.focus}
           send={async (text, name) => {
             const { idea, outcome } = await store.add(text, name, locale);
             if (outcome === 'approved') setIdeas((list) => [idea, ...(list ?? [])]);
@@ -290,8 +293,11 @@ export function IdeasPage() {
   );
 }
 
-/** A short invitation on the main page, with the number of ideas so far. */
-export function IdeasTeaser() {
+/**
+ * The invitation on the main page, right after the map: a big "share your idea" card with
+ * the number of ideas so far and a few ways to start a sentence (each opens the form filled in).
+ */
+export function IdeasCallout() {
   const { t } = useI18n();
   const w = t.ideas;
   const store = useMemo(() => createStore(), []);
@@ -309,17 +315,63 @@ export function IdeasTeaser() {
     };
   }, [store]);
   return (
-    <div className="teaser">
-      <div>
-        <h3 className="sub-title">{w.teaserTitle}</h3>
-        <p>{w.teaserLead(count)}</p>
+    <section className="callout" id="share" aria-labelledby="callout-title">
+      <svg className="callout__bubble" viewBox="0 0 120 100" aria-hidden="true">
+        <path d="M14 8h92a10 10 0 0 1 10 10v46a10 10 0 0 1-10 10H52L28 94V74H14A10 10 0 0 1 4 64V18A10 10 0 0 1 14 8z" />
+      </svg>
+      <div className="callout__body">
+        <p className="callout__kicker">
+          <span className="callout__dot" aria-hidden="true" />
+          {w.calloutKicker}
+        </p>
+        <h2 id="callout-title" className="callout__title">
+          {w.calloutTitle}
+        </h2>
+        <p className="callout__lead">{w.calloutLead}</p>
+        <p className="callout__count">{w.teaserLead(count)}</p>
+
+        <p className="callout__start">{w.calloutStart}</p>
+        <ul className="callout__starters">
+          {w.starters.map((s, i) => (
+            <li key={s}>
+              <a href={`#/ideas?start=${String(i)}`}>{s}</a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="callout__actions">
+          <a className="btn btn--sun" href="#/ideas?write">
+            {w.calloutShare}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3" />
+            </svg>
+          </a>
+          <a className="btn btn--ghost" href="#/ideas">
+            {w.open}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </a>
+        </div>
       </div>
-      <a className="btn btn--light" href="#/ideas">
-        {w.open}
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
-      </a>
-    </div>
+      <svg
+        className="callout__waves"
+        viewBox="0 0 1200 120"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path d="M0 60c100-30 200-30 300 0s200 30 300 0 200-30 300 0 200 30 300 0v60H0z" />
+        <path d="M0 80c100-25 200-25 300 0s200 25 300 0 200-25 300 0 200 25 300 0v40H0z" />
+      </svg>
+    </section>
   );
+}
+
+/** "#/ideas?start=1" or "#/ideas?write": which sentence starter to put in the form, and whether to jump to it. */
+function composeIntent(starters: readonly string[]): { text: string; focus: boolean } {
+  const query = window.location.hash.split('?')[1] ?? '';
+  const params = new URLSearchParams(query);
+  const i = Number(params.get('start'));
+  const start = params.has('start') && Number.isInteger(i) ? starters[i] : undefined;
+  return { text: start ? `${start} ` : '', focus: start !== undefined || params.has('write') };
 }
