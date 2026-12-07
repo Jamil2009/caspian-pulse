@@ -4,6 +4,10 @@
   418749.34840154625,
   4492579.329502925
  ],
+ "targetLonLat": [
+  50.03997301603287,
+  40.58001552049773
+ ],
  "layers": [
   {
    "key": "caspian",
@@ -45,13 +49,11 @@
  ],
  "video": {
   "webm": "hero/waves-1080.webm",
+  "webm1440": "hero/waves-1440.webm",
   "mp4": "hero/waves-1080.mp4",
-  "portrait": "hero/waves-portrait.mp4"
+  "portrait": "hero/waves-portrait.mp4",
+  "portraitWebm": "hero/waves-portrait.webm"
  },
  "poster": "hero/waves.jpg",
- "posterPortrait": "hero/waves-portrait.jpg",
- "targetLonLat": [
-  50.03997301603287,
-  40.58001552049773
- ]
+ "posterPortrait": "hero/waves-portrait.jpg"
 }
