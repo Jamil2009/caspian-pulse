@@ -32,6 +32,19 @@ export const az: Dict = {
     chartNote: 'İllik orta səviyyə, okean səviyyəsinə nisbətən metrlə. NASA peyk altimetriyası.',
     now: 'indi',
   },
+  dive: {
+    hint: 'Yaxınlaşmaq üçün aşağı sürüşdürün',
+    space: {
+      title: 'Bu, Xəzərdir',
+      body: 'Yer üzündə ən böyük qapalı su hövzəsi, beş ölkənin ortaq dənizi. Peyklər onu 1985-ci ildən hər yay çəkir.',
+    },
+    absheron: {
+      title: 'Abşeron',
+      body: 'Bakının yerləşdiyi yarımada. Dənizin geri çəkilməsi onun çimərliklərində daha aydın görünür.',
+    },
+    bilgah: (m: string) =>
+      `1995-ci ildən bəri dəniz burada təxminən ${m} geri çəkilib. İl-il necə olduğuna baxın.`,
+  },
   areas: {
     title: 'Sahil seçin',
     bilgah: { name: 'Bilgəh', place: 'Abşeronun şimal sahili, Bakı' },

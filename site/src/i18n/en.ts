@@ -12,6 +12,19 @@ export const en = {
     chartNote: 'Mean level per year, metres relative to mean sea level. Satellite altimetry, NASA.',
     now: 'now',
   },
+  dive: {
+    hint: 'Scroll to dive in',
+    space: {
+      title: 'This is the Caspian',
+      body: 'The largest enclosed body of water on Earth, shared by five countries. Satellites have watched it every summer since 1985.',
+    },
+    absheron: {
+      title: 'Absheron',
+      body: 'The peninsula where Baku stands. On its beaches the retreat is easy to see.',
+    },
+    bilgah: (m: string) =>
+      `Since 1995 the sea here has pulled back by about ${m}. See it year by year.`,
+  },
   areas: {
     title: 'Choose a shore',
     bilgah: { name: 'Bilgah', place: 'North coast of Absheron, Baku' },

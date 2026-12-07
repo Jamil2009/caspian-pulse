@@ -140,6 +140,237 @@ a {
   padding: clamp(48px, 9vh, 110px) 0 24px;
 }
 
+.hero--level {
+  padding-top: clamp(56px, 9vh, 104px);
+}
+
+/* ── Dive: the first screen zooms from space down to Bilgah while you scroll ─ */
+
+.dive {
+  position: relative;
+  height: 420vh; /* scroll distance; the stage stays pinned while it is used up */
+  margin-top: -61px; /* run under the translucent top bar */
+  background: #03141b;
+  color: #fff;
+}
+
+.dive--still {
+  height: 100vh;
+  height: 100svh;
+}
+
+.dive__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.dive__map {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+}
+
+.dive__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Soft edges are baked into the pictures (pipeline/hero.py): CSS masks on these huge scaled
+   images render in pieces in some browsers. */
+
+.dive__marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  will-change: transform, opacity;
+}
+
+.dive__marker::before,
+.dive__marker::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--forecast);
+}
+
+.dive__marker::after {
+  background: transparent;
+  border: 2px solid var(--forecast);
+  animation: ring 1.8s ease-out infinite;
+}
+
+.dive__marker span {
+  position: absolute;
+  left: 14px;
+  top: -11px;
+  font: 700 14px var(--font-display);
+  white-space: nowrap;
+  color: #fff;
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
+}
+
+.dive__video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  will-change: transform, opacity;
+}
+
+/* keeps white text readable over bright land and glare */
+.dive__shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(3 20 27 / 0.7) 0%, rgb(3 20 27 / 0.25) 55%, transparent 80%),
+    linear-gradient(0deg, rgb(3 20 27 / 0.55), transparent 35%);
+  pointer-events: none;
+}
+
+.dive__intro,
+.dive__card {
+  position: absolute;
+  left: max(20px, calc((100% - 1200px) / 2));
+  will-change: transform, opacity;
+}
+
+.dive__intro {
+  top: 50%;
+  max-width: min(760px, calc(100% - 40px));
+  translate: 0 -45%;
+}
+
+.dive__kicker {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8fe0e8;
+}
+
+.dive__title {
+  margin-top: 18px;
+  font: 800 clamp(44px, 8.4vw, 124px) / 0.98 var(--font-display);
+  letter-spacing: -0.035em;
+  max-width: 11ch;
+  text-wrap: balance;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.35);
+}
+
+.dive__lead {
+  margin-top: 24px;
+  max-width: 52ch;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.5;
+  color: #dbeef1;
+  text-wrap: pretty;
+}
+
+.dive__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 34px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #b9dde1;
+}
+
+.dive__hint svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: hint-bob 1.6s var(--ease) infinite;
+}
+
+.dive__intro .btn--sun {
+  margin-top: 30px;
+}
+
+.dive__card {
+  bottom: clamp(32px, 10vh, 96px);
+  max-width: min(520px, calc(100% - 40px));
+  padding: 22px 24px;
+  border-radius: calc(var(--r) * 1.4);
+  background: rgb(3 20 27 / 0.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.dive__card h2 {
+  font: 700 clamp(26px, 3.4vw, 40px) / 1.05 var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.dive__card p {
+  margin-top: 10px;
+  color: #dbeef1;
+  font-size: clamp(15px, 1.4vw, 18px);
+}
+
+.dive__card .btn--sun {
+  margin-top: 20px;
+}
+
+/* tall screens (phones): the title sits at the top, the sea below it */
+@media (max-aspect-ratio: 1/1) {
+  .dive__intro {
+    top: 88px;
+    translate: 0 0;
+  }
+
+  .dive__title {
+    font-size: clamp(40px, 12vw, 64px);
+  }
+
+  .dive__lead {
+    font-size: 16px;
+  }
+
+  .dive__shade {
+    background:
+      linear-gradient(180deg, rgb(3 20 27 / 0.85) 0%, rgb(3 20 27 / 0.4) 45%, transparent 65%),
+      linear-gradient(0deg, rgb(3 20 27 / 0.55), transparent 35%);
+  }
+}
+
+@keyframes hint-bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dive__marker::after,
+  .dive__hint svg {
+    animation: none;
+  }
+}
+
 .hero__kicker {
   font-size: 14px;
   font-weight: 600;

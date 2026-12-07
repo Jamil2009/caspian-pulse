@@ -3,6 +3,7 @@ import { DICTS, useI18n, type Locale } from '../i18n/context';
 import { loadArea, loadLevels } from '../data/load';
 import type { AreaData, Levels } from '../data/types';
 import { BeachView } from './BeachView';
+import { Dive } from './Dive';
 import { Help } from './Help';
 import { IdeasCallout, IdeasPage } from './IdeasPage';
 import { ModeratePage } from './ModeratePage';
@@ -104,22 +105,17 @@ export function App() {
     <>
       <Header route={route} />
       <main id="top">
-        <section className="hero">
-          <p className="hero__kicker">{t.hero.kicker}</p>
-          <h1 className="hero__title">{t.hero.title}</h1>
-          {drop !== null && peakYear && (
-            <p className="hero__lead">
-              {t.hero.lead(`${num(drop, 1)} ${t.units.m}`, Number(peakYear))}
-            </p>
-          )}
-          <a className="btn btn--primary" href="#shore">
-            {t.hero.cta}
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 4v15M6 13l6 6 6-6" />
-            </svg>
-          </a>
-          {levels && <Pulse levels={levels} />}
-        </section>
+        <Dive
+          kicker={t.hero.kicker}
+          title={t.hero.title}
+          lead={
+            drop !== null && peakYear
+              ? t.hero.lead(`${num(drop, 1)} ${t.units.m}`, Number(peakYear))
+              : ' '
+          }
+          cta={t.hero.cta}
+          bilgahNet={areas.bilgah?.stats.net_median_m ?? null}
+        />
 
         <section className="shore" id="shore" aria-labelledby="shore-title">
           <h2 id="shore-title" className="section-title">
@@ -154,6 +150,14 @@ export function App() {
             <BeachView data={area} name={t.areas[areaKey].name} place={t.areas[areaKey].place} />
           )}
         </section>
+        {levels && (
+          <section className="hero hero--level" aria-labelledby="level-title">
+            <h2 id="level-title" className="section-title">
+              {t.hero.chartLabel}
+            </h2>
+            <Pulse levels={levels} />
+          </section>
+        )}
         <IdeasCallout />
         <Help />
       </main>
