@@ -164,5 +164,7 @@ export const az: Dict = {
   footer: {
     made: 'Müəllif: Jamil Faraj, Bakı.',
     data: 'Məlumatlar: Landsat (NASA/USGS); dəyişdirilmiş Copernicus Sentinel məlumatları 2015–2025 (ESA); Xəzərin səviyyəsi: NASA Global Water Monitor; körpülər və limanlar © OpenStreetMap iştirakçıları.',
+    media:
+      'Bütün dənizin şəkli: MODIS MCD43A4 (NASA). Dalğa videosu: «Aerial view of sand beach», müəllif Nature video, HD - 4K, CC BY 3.0, mənbə:',
   },
 };

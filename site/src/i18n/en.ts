@@ -144,6 +144,8 @@ export const en = {
   footer: {
     made: 'Made by Jamil Faraj, Baku.',
     data: 'Data: Landsat (NASA/USGS); contains modified Copernicus Sentinel data 2015–2025 (ESA); Caspian level: NASA Global Water Monitor; piers and ports © OpenStreetMap contributors.',
+    media:
+      'Whole-sea picture: MODIS MCD43A4 (NASA). Waves video: “Aerial view of sand beach” by Nature video, HD - 4K, CC BY 3.0, via',
   },
 };
 

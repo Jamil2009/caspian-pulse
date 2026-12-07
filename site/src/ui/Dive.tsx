@@ -22,6 +22,7 @@ interface HeroData {
   target: [number, number];
   layers: Layer[];
   video?: string | null;
+  poster?: string | null;
 }
 
 const base = import.meta.env.BASE_URL;
@@ -174,17 +175,29 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
             <span>{t.areas.bilgah.name}</span>
           </span>
         </div>
-        {data?.video && (
-          <video
-            className="dive__video"
-            src={`${base}${data.video}`}
-            autoPlay
-            muted
-            loop
-            playsInline
-            aria-hidden="true"
-          />
-        )}
+        {data?.video &&
+          (still ? (
+            // no moving picture for people who asked for less motion: the first frame only
+            data.poster && (
+              <img
+                className="dive__video"
+                src={`${base}${data.poster}`}
+                alt=""
+                aria-hidden="true"
+              />
+            )
+          ) : (
+            <video
+              className="dive__video"
+              src={`${base}${data.video}`}
+              poster={data.poster ? `${base}${data.poster}` : undefined}
+              autoPlay
+              muted
+              loop
+              playsInline
+              aria-hidden="true"
+            />
+          ))}
         <div className="dive__shade" aria-hidden="true" />
 
         <div className="dive__intro" data-show="0,0,0.05,0.13">

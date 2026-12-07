@@ -164,7 +164,13 @@ def main() -> None:
                    "w": bil.width, "h": bil.height})
     b = layers[-1]["bounds"]
     target = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
-    (OUT / "hero.json").write_text(json.dumps({"crs": CRS, "target": target, "layers": layers}, indent=1))
+    hero = {"crs": CRS, "target": target, "layers": layers}
+    # Optional waves loop over the title (made by hand with ffmpeg from a CC BY video, credited in
+    # the site footer); kept when the pictures are rebuilt.
+    if (OUT / "waves.mp4").exists():
+        hero["video"] = "hero/waves.mp4"
+        hero["poster"] = "hero/waves.jpg"
+    (OUT / "hero.json").write_text(json.dumps(hero, indent=1))
     print("wrote", OUT / "hero.json")
 
 

@@ -149,7 +149,7 @@ a {
 .dive {
   position: relative;
   height: 420vh; /* scroll distance; the stage stays pinned while it is used up */
-  margin-top: -61px; /* run under the translucent top bar */
+  margin-top: -72px; /* run under the translucent top bar (about 67px; a bit more is harmless) */
   background: #03141b;
   color: #fff;
 }
@@ -264,7 +264,14 @@ a {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8fe0e8;
+  color: #a6ecf2;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 0.7);
+}
+
+/* white foam behind small text: a soft shadow keeps it readable */
+.dive__lead,
+.dive__hint {
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.65);
 }
 
 .dive__title {

@@ -96,6 +96,16 @@ export function App() {
         <footer className="foot">
           <p>{t.footer.made}</p>
           <p>{t.footer.data}</p>
+          <p>
+            {t.footer.media}{' '}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_sand_beach._Top_view_sea_waves._Drone_footage.webm"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Wikimedia Commons
+            </a>
+          </p>
         </footer>
       </>
     );
@@ -164,6 +174,16 @@ export function App() {
       <footer className="foot">
         <p>{t.footer.made}</p>
         <p>{t.footer.data}</p>
+        <p>
+          {t.footer.media}{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_sand_beach._Top_view_sea_waves._Drone_footage.webm"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Wikimedia Commons
+          </a>
+        </p>
       </footer>
     </>
   );

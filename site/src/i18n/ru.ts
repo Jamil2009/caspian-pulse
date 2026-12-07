@@ -158,5 +158,7 @@ export const ru: Dict = {
   footer: {
     made: 'Сделал Джамиль Фарадж, Баку.',
     data: 'Данные: Landsat (NASA/USGS); содержит изменённые данные Copernicus Sentinel 2015–2025 (ESA); уровень Каспия: NASA Global Water Monitor; причалы и порты © участники OpenStreetMap.',
+    media:
+      'Снимок всего моря: MODIS MCD43A4 (NASA). Видео волн: «Aerial view of sand beach», автор Nature video, HD - 4K, CC BY 3.0, источник:',
   },
 };
