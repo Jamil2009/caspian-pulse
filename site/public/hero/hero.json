@@ -27,7 +27,8 @@
     4529250.0
    ],
    "w": 2653,
-   "h": 2030
+   "h": 2030,
+   "small": "hero/absheron-sm.webp"
   },
   {
    "key": "bilgah",
@@ -45,7 +46,8 @@
  "video": {
   "webm": "hero/waves-1080.webm",
   "mp4": "hero/waves-1080.mp4",
-  "small": "hero/waves-540.mp4"
+  "portrait": "hero/waves-portrait.mp4"
  },
- "poster": "hero/waves.jpg"
+ "poster": "hero/waves.jpg",
+ "posterPortrait": "hero/waves-portrait.jpg"
 }

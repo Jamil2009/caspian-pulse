@@ -156,8 +156,14 @@ def main() -> None:
                        "w": img.width, "h": img.height})
     for lay in layers:
         raw = Image.open(RAW / f"{lay['key']}.png")
-        feather(raw, oval=lay["key"] == "caspian").save(OUT / f"{lay['key']}.webp", quality=84, method=6)
+        soft = feather(raw, oval=lay["key"] == "caspian")
+        soft.save(OUT / f"{lay['key']}.webp", quality=84, method=6)
         print(lay["key"], raw.size, (OUT / f"{lay['key']}.webp").stat().st_size // 1024, "KB")
+        if raw.width > 1400:
+            # phones: a 5-megapixel picture costs ~20 MB of graphics memory and stutters
+            small = soft.resize((1400, round(raw.height * 1400 / raw.width)), Image.LANCZOS)
+            small.save(OUT / f"{lay['key']}-sm.webp", quality=84, method=6)
+            lay["small"] = f"hero/{lay['key']}-sm.webp"
     bil = Image.open(ROOT / "site" / "public" / "data" / "bilgah" / "2025.webp")
     feather(bil, oval=False).save(OUT / "bilgah.webp", quality=88, method=6)
     layers.append({"key": "bilgah", "src": "hero/bilgah.webp", "bounds": bilgah_bounds(),
@@ -168,9 +174,12 @@ def main() -> None:
     # Optional waves loop over the title (made by hand with ffmpeg from a CC BY video, credited in
     # the site footer); kept when the pictures are rebuilt.
     if (OUT / "waves-1080.mp4").exists():
+        # portrait: the same loop turned 90° (filmed straight down, so it has no "up"); a phone
+        # then shows it at full resolution instead of blowing up a thin slice of a wide frame
         hero["video"] = {"webm": "hero/waves-1080.webm", "mp4": "hero/waves-1080.mp4",
-                         "small": "hero/waves-540.mp4"}
+                         "portrait": "hero/waves-portrait.mp4"}
         hero["poster"] = "hero/waves.jpg"
+        hero["posterPortrait"] = "hero/waves-portrait.jpg"
     (OUT / "hero.json").write_text(json.dumps(hero, indent=1))
     print("wrote", OUT / "hero.json")
 

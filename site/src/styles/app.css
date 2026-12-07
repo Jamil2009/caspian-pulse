@@ -73,8 +73,8 @@ a {
   align-items: center;
   gap: 24px;
   padding: 14px max(20px, calc((100% - 1200px) / 2));
-  background: color-mix(in oklab, var(--paper) 88%, transparent);
-  backdrop-filter: blur(10px);
+  /* nearly opaque, no backdrop blur: it sits over the moving first screen */
+  background: color-mix(in oklab, var(--paper) 96%, transparent);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -322,10 +322,11 @@ a {
   max-width: min(520px, calc(100% - 40px));
   padding: 22px 24px;
   border-radius: calc(var(--r) * 1.4);
-  background: rgb(3 20 27 / 0.55);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  /* a dense colour instead of a glass blur: blurring what moves behind it every frame is
+     what made phones stutter */
+  background: rgb(3 20 27 / 0.8);
   border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.6);
 }
 
 .dive__card h2 {

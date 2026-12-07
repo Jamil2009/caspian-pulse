@@ -14,6 +14,8 @@ import { useI18n } from '../i18n/context';
 interface Layer {
   key: string;
   src: string;
+  /** a lighter copy for phones (big pictures cost a lot of graphics memory there) */
+  small?: string;
   bounds: [number, number, number, number];
   w: number;
   h: number;
@@ -21,8 +23,9 @@ interface Layer {
 interface HeroData {
   target: [number, number];
   layers: Layer[];
-  video?: { webm: string; mp4: string; small: string } | null;
+  video?: { webm: string; mp4: string; portrait: string } | null;
   poster?: string | null;
+  posterPortrait?: string | null;
 }
 
 const base = import.meta.env.BASE_URL;
@@ -50,6 +53,8 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<HeroData | null>(null);
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [phone] = useState(() => window.matchMedia('(max-width: 820px)').matches);
+  const [portrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
 
   useEffect(() => {
     // no-cache: always ask whether a newer file exists (GitHub Pages lets browsers keep files
@@ -65,6 +70,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const st = stage.current;
     if (!data || !sec || !st) return;
     const imgs = [...st.querySelectorAll<HTMLImageElement>('.dive__layer')];
+    const map = st.querySelector<HTMLElement>('.dive__map');
     const marker = st.querySelector<HTMLElement>('.dive__marker');
     const parts = [...st.querySelectorAll<HTMLElement>('[data-show]')];
     const video = st.querySelector<HTMLElement>('.dive__video');
@@ -123,33 +129,55 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       const cx = tx - sx0 * away * mpp;
       const cy = ty - sy0 * away * mpp;
 
-      data.layers.forEach((lay, i) => {
-        const img = imgs[i];
-        if (!img) return;
+      // Where each picture lands, and how visible it is. A picture fully hidden (transparent,
+      // or covered edge to edge by an opaque sharper one) is not drawn at all: on phones every
+      // extra big layer the GPU blends costs frames.
+      const placed = data.layers.map((lay, i) => {
         const [x0, y0, x1, y1] = lay.bounds;
         const left = (x0 - cx) / mpp + W / 2;
         const top = (cy - y1) / mpp + H / 2;
-        const sx = (x1 - x0) / mpp / lay.w;
-        const sy = (y1 - y0) / mpp / lay.h;
-        img.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0) scale(${sx.toFixed(5)},${sy.toFixed(5)})`;
-        if (i > 0) {
-          // a sharper picture appears once the camera is close enough to need it
-          const native = (x1 - x0) / lay.w;
-          img.style.opacity = clamp01(Math.log((native * 3.5) / mpp) / Math.log(2.5)).toFixed(3);
-        }
+        const w = (x1 - x0) / mpp;
+        const h = (y1 - y0) / mpp;
+        // a sharper picture appears once the camera is close enough to need it
+        const native = (x1 - x0) / lay.w;
+        const alpha = i === 0 ? 1 : clamp01(Math.log((native * 3.5) / mpp) / Math.log(2.5));
+        // its soft edges are 9% wide: "covers" means the solid middle spans the whole screen
+        const covers =
+          alpha >= 0.999 &&
+          left + w * 0.1 <= 0 &&
+          top + h * 0.1 <= 0 &&
+          left + w * 0.9 >= W &&
+          top + h * 0.9 >= H;
+        return { left, top, sx: w / lay.w, sy: h / lay.h, alpha, covers };
       });
+      // The video belongs to the rise only. (The dive ends lower than the rise starts, so judging
+      // by height alone brought the waves back over Bilgah at the end.)
+      const videoScale = p < 0.34 ? Math.min(1, mppLow / mpp) : 0;
+      const videoOn = video ? videoScale > 0.82 : false; // still fully opaque
+      placed.forEach((pl, i) => {
+        const img = imgs[i];
+        if (!img) return;
+        const hidden = pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers);
+        img.style.visibility = hidden ? 'hidden' : 'visible';
+        if (hidden) return;
+        img.style.transform = `translate3d(${pl.left.toFixed(1)}px,${pl.top.toFixed(1)}px,0) scale(${pl.sx.toFixed(5)},${pl.sy.toFixed(5)})`;
+        if (i > 0) img.style.opacity = pl.alpha.toFixed(3);
+      });
+      // nothing under a full-screen opaque video needs drawing
+      if (map) map.style.visibility = videoOn && !still ? 'hidden' : 'visible';
 
       if (marker) {
         marker.style.transform = `translate3d(${((tx - cx) / mpp + W / 2).toFixed(1)}px,${((cy - ty) / mpp + H / 2).toFixed(1)}px,0)`;
         marker.style.opacity = window4(0.16, 0.24, 0.42, 0.52, p).toFixed(3);
       }
       if (video) {
-        // the video is the nearest layer: it shrinks with the camera, rounds into a porthole
-        // and dissolves into the satellite picture beneath it
-        const s = Math.min(1, mppLow / mpp);
-        video.style.transform = `scale(${s.toFixed(4)})`;
-        video.style.borderRadius = `${((1 - s) * 60).toFixed(1)}%`;
-        video.style.opacity = still ? '1' : (1 - smooth(0.82, 0.45, s)).toFixed(3);
+        // the video is the nearest layer: it shrinks with the camera and dissolves into the
+        // satellite picture beneath it (transform and opacity only: both run on the GPU)
+        const s = still ? 1 : videoScale;
+        const o = still ? 1 : 1 - smooth(0.82, 0.45, s);
+        video.style.transform = `scale(${Math.max(s, 0.01).toFixed(4)})`;
+        video.style.opacity = o.toFixed(3);
+        video.style.visibility = o < 0.005 ? 'hidden' : 'visible';
       }
       for (const el of parts) {
         const [a, b, c, e] = (el.dataset.show ?? '0,0,1,1').split(',').map(Number) as [
@@ -189,7 +217,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
             <img
               key={lay.key}
               className={`dive__layer dive__layer--${lay.key}`}
-              src={`${base}${lay.src}`}
+              src={`${base}${phone && lay.small ? lay.small : lay.src}`}
               width={lay.w}
               height={lay.h}
               alt=""
@@ -205,10 +233,10 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         {data?.video &&
           (still ? (
             // no moving picture for people who asked for less motion: the first frame only
-            data.poster && (
+            (portrait ? data.posterPortrait : data.poster) && (
               <img
                 className="dive__video"
-                src={`${base}${data.poster}`}
+                src={`${base}${portrait ? data.posterPortrait : data.poster}`}
                 alt=""
                 aria-hidden="true"
               />
@@ -216,7 +244,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
           ) : (
             <video
               className="dive__video"
-              poster={data.poster ? `${base}${data.poster}` : undefined}
+              poster={`${base}${portrait ? data.posterPortrait : data.poster}`}
               autoPlay
               muted
               loop
@@ -224,14 +252,17 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
               preload="auto"
               aria-hidden="true"
             >
-              {/* phones get a 2 MB 540p loop; larger screens 1080p, WebM (smaller) before MP4 */}
-              <source
-                media="(max-width: 820px)"
-                src={`${base}${data.video.small}`}
-                type="video/mp4"
-              />
-              <source src={`${base}${data.video.webm}`} type="video/webm" />
-              <source src={`${base}${data.video.mp4}`} type="video/mp4" />
+              {/* Tall screens get the loop turned 90° (shot straight down, it has no "up"), so
+                  it fills a phone at full resolution instead of blowing up a thin slice of a
+                  wide frame. Wide screens: WebM (smaller) before MP4. */}
+              {portrait ? (
+                <source src={`${base}${data.video.portrait}`} type="video/mp4" />
+              ) : (
+                <>
+                  <source src={`${base}${data.video.webm}`} type="video/webm" />
+                  <source src={`${base}${data.video.mp4}`} type="video/mp4" />
+                </>
+              )}
             </video>
           ))}
         <div className="dive__shade" aria-hidden="true" />
