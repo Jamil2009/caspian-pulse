@@ -167,8 +167,9 @@ def main() -> None:
     hero = {"crs": CRS, "target": target, "layers": layers}
     # Optional waves loop over the title (made by hand with ffmpeg from a CC BY video, credited in
     # the site footer); kept when the pictures are rebuilt.
-    if (OUT / "waves.mp4").exists():
-        hero["video"] = "hero/waves.mp4"
+    if (OUT / "waves-1080.mp4").exists():
+        hero["video"] = {"webm": "hero/waves-1080.webm", "mp4": "hero/waves-1080.mp4",
+                         "small": "hero/waves-540.mp4"}
         hero["poster"] = "hero/waves.jpg"
     (OUT / "hero.json").write_text(json.dumps(hero, indent=1))
     print("wrote", OUT / "hero.json")

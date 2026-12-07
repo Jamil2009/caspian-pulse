@@ -148,7 +148,7 @@ a {
 
 .dive {
   position: relative;
-  height: 420vh; /* scroll distance; the stage stays pinned while it is used up */
+  height: 520vh; /* scroll distance; the stage stays pinned while it is used up */
   margin-top: -72px; /* run under the translucent top bar (about 67px; a bit more is harmless) */
   background: #03141b;
   color: #fff;

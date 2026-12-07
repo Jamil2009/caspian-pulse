@@ -42,6 +42,10 @@
    "h": 678
   }
  ],
- "video": "hero/waves.mp4",
+ "video": {
+  "webm": "hero/waves-1080.webm",
+  "mp4": "hero/waves-1080.mp4",
+  "small": "hero/waves-540.mp4"
+ },
  "poster": "hero/waves.jpg"
 }
