@@ -15,6 +15,11 @@ export const zh: Dict = {
   },
   dive: {
     hint: '向下滚动，靠近看看',
+    waves: '海浪',
+    sea: '里海',
+    alt: '高度',
+    km: '公里',
+    skip: '直接看海岸',
     space: {
       title: '这就是里海',
       body: '地球上最大的封闭水体，由五个国家共享。自 1985 年以来，卫星每年夏天都会拍下它。',
@@ -139,7 +144,6 @@ export const zh: Dict = {
   footer: {
     made: '作者：Jamil Faraj，巴库。',
     data: '数据：Landsat（NASA/USGS）；包含经修改的 Copernicus Sentinel 数据 2015–2025（欧洲航天局）；里海水位：NASA 全球水体监测；码头和港口 © OpenStreetMap 贡献者。',
-    media:
-      '整个里海的图像：MODIS MCD43A4（NASA）。海浪视频：“Aerial view of sand beach”，作者 Nature video, HD - 4K，CC BY 3.0，来源：',
+    media: '整个里海的图像：MODIS MCD43A4（NASA）。海浪视频：Pexels（免费许可），来源：',
   },
 };

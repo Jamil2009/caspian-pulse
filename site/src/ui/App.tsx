@@ -8,6 +8,7 @@ import { Help } from './Help';
 import { IdeasCallout, IdeasPage } from './IdeasPage';
 import { ModeratePage } from './ModeratePage';
 import { Pulse } from './Pulse';
+import { useReveal } from './useReveal';
 import { useRoute, type Route } from './useRoute';
 
 type AreaKey = 'bilgah' | 'shikhov' | 'north';
@@ -85,6 +86,7 @@ export function App() {
   const area = areas[areaKey];
 
   const route = useRoute();
+  useReveal(route === 'home');
 
   if (route !== 'home') {
     return (
@@ -99,11 +101,11 @@ export function App() {
           <p>
             {t.footer.media}{' '}
             <a
-              href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_sand_beach._Top_view_sea_waves._Drone_footage.webm"
+              href="https://www.pexels.com/video/1918465/"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Wikimedia Commons
+              Pexels
             </a>
           </p>
         </footer>
@@ -176,12 +178,8 @@ export function App() {
         <p>{t.footer.data}</p>
         <p>
           {t.footer.media}{' '}
-          <a
-            href="https://commons.wikimedia.org/wiki/File:Aerial_view_of_sand_beach._Top_view_sea_waves._Drone_footage.webm"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Wikimedia Commons
+          <a href="https://www.pexels.com/video/1918465/" target="_blank" rel="noopener noreferrer">
+            Pexels
           </a>
         </p>
       </footer>

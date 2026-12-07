@@ -14,6 +14,11 @@ export const en = {
   },
   dive: {
     hint: 'Scroll to dive in',
+    waves: 'Waves',
+    sea: 'The Caspian',
+    alt: 'Altitude',
+    km: 'km',
+    skip: 'Skip to the shore',
     space: {
       title: 'This is the Caspian',
       body: 'The largest enclosed body of water on Earth, shared by five countries. Satellites have watched it every summer since 1985.',
@@ -144,8 +149,7 @@ export const en = {
   footer: {
     made: 'Made by Jamil Faraj, Baku.',
     data: 'Data: Landsat (NASA/USGS); contains modified Copernicus Sentinel data 2015–2025 (ESA); Caspian level: NASA Global Water Monitor; piers and ports © OpenStreetMap contributors.',
-    media:
-      'Whole-sea picture: MODIS MCD43A4 (NASA). Waves video: “Aerial view of sand beach” by Nature video, HD - 4K, CC BY 3.0, via',
+    media: 'Whole-sea picture: MODIS MCD43A4 (NASA). Waves video: Pexels (free licence), via',
   },
 };
 

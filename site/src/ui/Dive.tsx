@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useI18n } from '../i18n/context';
 
 /**
@@ -22,8 +22,17 @@ interface Layer {
 }
 interface HeroData {
   target: [number, number];
+  /** the same point in degrees, for the coordinates readout */
+  targetLonLat?: [number, number];
   layers: Layer[];
-  video?: { webm: string; mp4: string; portrait: string } | null;
+  video?: {
+    webm: string;
+    /** sharper copy for big screens */
+    webm1440?: string;
+    mp4: string;
+    portrait: string;
+    portraitWebm?: string;
+  } | null;
   poster?: string | null;
   posterPortrait?: string | null;
 }
@@ -37,6 +46,14 @@ const smooth = (a: number, b: number, v: number) => {
 /** 0 → 1 → 0 across [a, b, c, d]: fade in from a to b, hold, fade out from c to d. */
 const window4 = (a: number, b: number, c: number, d: number, v: number) =>
   Math.min(smooth(a, b, v), 1 - smooth(c, d, v));
+
+/** Chapters of the journey: where each starts (for the rail) and where a click takes you. */
+const STEPS = [
+  { from: 0, go: 0 },
+  { from: 0.17, go: 0.3 },
+  { from: 0.5, go: 0.68 },
+  { from: 0.84, go: 0.95 },
+] as const;
 
 interface Props {
   kicker: string;
@@ -55,14 +72,23 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [phone] = useState(() => window.matchMedia('(max-width: 820px)').matches);
   const [portrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
+  // a big or very sharp wide screen gets the 1440p loop (phones never: data and memory)
+  const [big] = useState(
+    () => !phone && Math.max(screen.width, screen.height) * window.devicePixelRatio > 2200,
+  );
 
   useEffect(() => {
+    // the top bar starts see-through over this screen (the scroll code keeps it right after)
+    document.documentElement.dataset.dive = 'on';
     // no-cache: always ask whether a newer file exists (GitHub Pages lets browsers keep files
     // for 10 minutes, which hid a newly added video from returning visitors)
     fetch(`${base}hero/hero.json`, { cache: 'no-cache' })
       .then((r) => (r.ok ? (r.json() as Promise<HeroData>) : null))
       .then(setData)
       .catch(() => undefined);
+    return () => {
+      delete document.documentElement.dataset.dive;
+    };
   }, []);
 
   useEffect(() => {
@@ -74,6 +100,19 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const marker = st.querySelector<HTMLElement>('.dive__marker');
     const parts = [...st.querySelectorAll<HTMLElement>('[data-show]')];
     const video = st.querySelector<HTMLElement>('.dive__video');
+    const space = st.querySelector<HTMLElement>('.dive__space');
+    const glow = st.querySelector<HTMLElement>('.dive__glow');
+    const hud = st.querySelector<HTMLElement>('.dive__hud');
+    const altOut = st.querySelector<HTMLElement>('.dive__alt');
+    const posOut = st.querySelector<HTMLElement>('.dive__pos');
+    const rail = [...st.querySelectorAll<HTMLElement>('.dive__rail li')];
+    const railFill = st.querySelector<HTMLElement>('.dive__rail-fill');
+    const end = st.querySelector<HTMLElement>('.dive__end');
+    const root = document.documentElement;
+    const [lon0, lat0] = data.targetLonLat ?? [0, 0];
+    let step = -1;
+    let altText = '';
+    let posText = '';
     const first = data.layers[0];
     const last = data.layers.at(-1);
     if (!first || !last) return;
@@ -162,7 +201,49 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         if (hidden) return;
         img.style.transform = `translate3d(${pl.left.toFixed(1)}px,${pl.top.toFixed(1)}px,0) scale(${pl.sx.toFixed(5)},${pl.sy.toFixed(5)})`;
         if (i > 0) img.style.opacity = pl.alpha.toFixed(3);
+        // the glow of the air around the whole sea travels with its picture
+        if (i === 0 && glow) glow.style.transform = img.style.transform;
       });
+      // stars and the glow of the atmosphere: only high up (0 low over the coast, 1 in space)
+      const high = clamp01(Math.log(mpp / mppLow) / Math.log(mppSea / mppLow));
+      const sky = still ? 0 : smooth(0.4, 0.95, high);
+      for (const el of [space, glow]) {
+        if (!el) continue;
+        el.style.opacity = sky.toFixed(3);
+        el.style.visibility = sky < 0.005 ? 'hidden' : 'visible';
+      }
+
+      // readout: height of a camera that sees this much ground across the screen, and where it is
+      if (hud && altOut && posOut && data.targetLonLat) {
+        const km = (W * mpp * 0.87) / 1000;
+        const a = `${num(km, km < 10 ? 1 : 0)} ${d.km}`;
+        const lat = lat0 + (cy - ty) / 111320;
+        const lon = lon0 + (cx - tx) / (111320 * Math.cos((lat0 * Math.PI) / 180));
+        const pos = `${lat.toFixed(2)}° N  ${lon.toFixed(2)}° E`;
+        if (a !== altText) altOut.textContent = altText = a;
+        if (pos !== posText) posOut.textContent = posText = pos;
+        const o = still ? 0 : window4(0.1, 0.17, 0.95, 0.99, p);
+        hud.style.opacity = o.toFixed(3);
+        hud.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      }
+      if (rail.length) {
+        const now = STEPS.reduce((k, s, i) => (p >= s.from ? i : k), 0);
+        if (now !== step) {
+          rail.forEach((li, i) => li.classList.toggle('is-on', i === now));
+          rail.forEach((li, i) => li.classList.toggle('is-past', i < now));
+          step = now;
+        }
+        if (railFill) railFill.style.transform = `scaleY(${p.toFixed(4)})`;
+      }
+      // the last moment fades the beach into the page, so the stage leaves without a hard edge
+      const fade = still ? 0 : smooth(0.955, 0.995, p);
+      if (end) {
+        end.style.opacity = fade.toFixed(3);
+        end.style.visibility = fade < 0.005 ? 'hidden' : 'visible';
+      }
+      // the top bar goes see-through and light while it is over the dark first screen
+      const over = sec.getBoundingClientRect().bottom > 80 && fade < 0.5 ? 'on' : 'off';
+      if (root.dataset.dive !== over) root.dataset.dive = over;
       // nothing under a full-screen opaque video needs drawing
       if (map) map.style.visibility = videoOn && !still ? 'hidden' : 'visible';
 
@@ -202,8 +283,17 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       window.removeEventListener('scroll', request);
       window.removeEventListener('resize', request);
       cancelAnimationFrame(frame);
+      delete root.dataset.dive;
     };
-  }, [data, still]);
+  }, [data, still, num, d]);
+
+  const go = (k: number) => {
+    const sec = section.current;
+    if (!sec) return;
+    const span = sec.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: sec.offsetTop + span * k, behavior: still ? 'auto' : 'smooth' });
+  };
+  const steps = [d.waves, d.sea, d.absheron.title, t.areas.bilgah.name];
 
   return (
     <section
@@ -212,7 +302,14 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       aria-labelledby="dive-title"
     >
       <div ref={stage} className="dive__stage">
+        <div className="dive__space" aria-hidden="true" />
         <div className="dive__map" aria-hidden="true">
+          {data?.layers[0] && (
+            <div
+              className="dive__glow"
+              style={{ width: data.layers[0].w, height: data.layers[0].h }}
+            />
+          )}
           {data?.layers.map((lay, i) => (
             <img
               key={lay.key}
@@ -256,9 +353,17 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
                   it fills a phone at full resolution instead of blowing up a thin slice of a
                   wide frame. Wide screens: WebM (smaller) before MP4. */}
               {portrait ? (
-                <source src={`${base}${data.video.portrait}`} type="video/mp4" />
+                <>
+                  {data.video.portraitWebm && (
+                    <source src={`${base}${data.video.portraitWebm}`} type="video/webm" />
+                  )}
+                  <source src={`${base}${data.video.portrait}`} type="video/mp4" />
+                </>
               ) : (
                 <>
+                  {big && data.video.webm1440 && (
+                    <source src={`${base}${data.video.webm1440}`} type="video/webm" />
+                  )}
                   <source src={`${base}${data.video.webm}`} type="video/webm" />
                   <source src={`${base}${data.video.mp4}`} type="video/mp4" />
                 </>
@@ -266,11 +371,19 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
             </video>
           ))}
         <div className="dive__shade" aria-hidden="true" />
+        <div className="dive__end" aria-hidden="true" />
 
         <div className="dive__intro" data-show="0,0,0.04,0.11">
           <p className="dive__kicker">{kicker}</p>
           <h1 id="dive-title" className="dive__title">
-            {title}
+            {title.split(' ').map((w, i) => (
+              <span key={i}>
+                {i > 0 && ' '}
+                <span className="dive__word" style={{ '--i': i } as CSSProperties}>
+                  {w}
+                </span>
+              </span>
+            ))}
           </h1>
           <p className="dive__lead">{lead}</p>
           {still ? (
@@ -292,6 +405,33 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
 
         {!still && (
           <>
+            <div className="dive__hud" aria-hidden="true">
+              <span className="dive__hud-label">{d.alt}</span>
+              <span className="dive__alt" />
+              <span className="dive__pos" />
+            </div>
+            <nav className="dive__rail" aria-label={title}>
+              <span className="dive__rail-track" aria-hidden="true">
+                <span className="dive__rail-fill" />
+              </span>
+              <ol>
+                {steps.map((s, i) => (
+                  <li key={i}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        go(STEPS[i]?.go ?? 0);
+                      }}
+                    >
+                      <span>{s}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <a className="dive__skip" href="#shore">
+                {d.skip}
+              </a>
+            </nav>
             <div className="dive__card" data-show="0.22,0.27,0.37,0.43">
               <h2>{d.space.title}</h2>
               <p>{d.space.body}</p>

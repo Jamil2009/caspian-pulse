@@ -170,14 +170,18 @@ def main() -> None:
                    "w": bil.width, "h": bil.height})
     b = layers[-1]["bounds"]
     target = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]
-    hero = {"crs": CRS, "target": target, "layers": layers}
-    # Optional waves loop over the title (made by hand with ffmpeg from a CC BY video, credited in
-    # the site footer); kept when the pictures are rebuilt.
+    lon, lat = Transformer.from_crs(CRS, "EPSG:4326", always_xy=True).transform(*target)
+    # targetLonLat: for the latitude/longitude readout while the camera moves
+    hero = {"crs": CRS, "target": target, "targetLonLat": [lon, lat], "layers": layers}
+    # Optional waves loop over the title (made by hand with ffmpeg from a 4K Pexels clip, see the
+    # site footer); kept when the pictures are rebuilt.
     if (OUT / "waves-1080.mp4").exists():
-        # portrait: the same loop turned 90° (filmed straight down, so it has no "up"); a phone
-        # then shows it at full resolution instead of blowing up a thin slice of a wide frame
-        hero["video"] = {"webm": "hero/waves-1080.webm", "mp4": "hero/waves-1080.mp4",
-                         "portrait": "hero/waves-portrait.mp4"}
+        # webm1440: big or sharp screens; portrait: the same loop turned 90° (filmed straight
+        # down, so it has no "up"), so a phone shows it at full resolution instead of blowing up
+        # a thin slice of a wide frame
+        hero["video"] = {"webm": "hero/waves-1080.webm", "webm1440": "hero/waves-1440.webm",
+                         "mp4": "hero/waves-1080.mp4", "portrait": "hero/waves-portrait.mp4",
+                         "portraitWebm": "hero/waves-portrait.webm"}
         hero["poster"] = "hero/waves.jpg"
         hero["posterPortrait"] = "hero/waves-portrait.jpg"
     (OUT / "hero.json").write_text(json.dumps(hero, indent=1))

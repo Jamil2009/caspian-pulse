@@ -34,6 +34,11 @@ export const az: Dict = {
   },
   dive: {
     hint: 'Yaxınlaşmaq üçün aşağı sürüşdürün',
+    waves: 'Dalğalar',
+    sea: 'Xəzər',
+    alt: 'Hündürlük',
+    km: 'km',
+    skip: 'Birbaşa sahilə',
     space: {
       title: 'Bu, Xəzərdir',
       body: 'Yer üzündə ən böyük qapalı su hövzəsi, beş ölkənin ortaq dənizi. Peyklər onu 1985-ci ildən hər yay çəkir.',
@@ -165,6 +170,6 @@ export const az: Dict = {
     made: 'Müəllif: Jamil Faraj, Bakı.',
     data: 'Məlumatlar: Landsat (NASA/USGS); dəyişdirilmiş Copernicus Sentinel məlumatları 2015–2025 (ESA); Xəzərin səviyyəsi: NASA Global Water Monitor; körpülər və limanlar © OpenStreetMap iştirakçıları.',
     media:
-      'Bütün dənizin şəkli: MODIS MCD43A4 (NASA). Dalğa videosu: «Aerial view of sand beach», müəllif Nature video, HD - 4K, CC BY 3.0, mənbə:',
+      'Bütün dənizin şəkli: MODIS MCD43A4 (NASA). Dalğa videosu: Pexels (pulsuz lisenziya), mənbə:',
   },
 };

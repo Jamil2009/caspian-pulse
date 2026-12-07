@@ -16,6 +16,11 @@ export const ru: Dict = {
   },
   dive: {
     hint: 'Листайте вниз, чтобы приблизиться',
+    waves: 'Волны',
+    sea: 'Каспий',
+    alt: 'Высота',
+    km: 'км',
+    skip: 'Сразу к берегу',
     space: {
       title: 'Это Каспий',
       body: 'Самый большой замкнутый водоём на Земле, общий для пяти стран. Спутники снимают его каждое лето с 1985 года.',
@@ -159,6 +164,6 @@ export const ru: Dict = {
     made: 'Сделал Джамиль Фарадж, Баку.',
     data: 'Данные: Landsat (NASA/USGS); содержит изменённые данные Copernicus Sentinel 2015–2025 (ESA); уровень Каспия: NASA Global Water Monitor; причалы и порты © участники OpenStreetMap.',
     media:
-      'Снимок всего моря: MODIS MCD43A4 (NASA). Видео волн: «Aerial view of sand beach», автор Nature video, HD - 4K, CC BY 3.0, источник:',
+      'Снимок всего моря: MODIS MCD43A4 (NASA). Видео волн: Pexels (свободная лицензия), источник:',
   },
 };

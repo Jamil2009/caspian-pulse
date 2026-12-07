@@ -49,5 +49,9 @@
   "portrait": "hero/waves-portrait.mp4"
  },
  "poster": "hero/waves.jpg",
- "posterPortrait": "hero/waves-portrait.jpg"
+ "posterPortrait": "hero/waves-portrait.jpg",
+ "targetLonLat": [
+  50.03997301603287,
+  40.58001552049773
+ ]
 }
