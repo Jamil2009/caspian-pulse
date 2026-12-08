@@ -73,6 +73,14 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
   const [phone] = useState(() => window.matchMedia('(max-width: 820px)').matches);
   const [portrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
   // a big or very sharp wide screen gets the 1440p loop (phones never: data and memory)
+  // iPhone, iPad and Safari on a Mac (all iOS browsers are Safari inside)
+  const [apple] = useState(() => {
+    const ua = navigator.userAgent;
+    return (
+      /iPhone|iPad|iPod/.test(ua) ||
+      (/Macintosh/.test(ua) && !/Chrome|Chromium|Firefox|Edg/.test(ua))
+    );
+  });
   const [big] = useState(
     () => !phone && Math.max(screen.width, screen.height) * window.devicePixelRatio > 2200,
   );
@@ -129,7 +137,8 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       const W = st.clientWidth;
       const H = st.clientHeight;
       const span = sec.offsetHeight - H;
-      const p = still ? 0 : clamp01(-sec.getBoundingClientRect().top / Math.max(1, span));
+      const secTop = sec.getBoundingClientRect().top;
+      const p = still ? 0 : clamp01(-secTop / Math.max(1, span));
 
       /*
        * One journey in three parts, all on a log scale of "metres per screen pixel":
@@ -207,6 +216,11 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         // was the big stutter on phones where the waves give way to the satellite view).
         const a = hidden ? 0 : i === 0 ? 1 : warm ? Math.max(pl.alpha, 0.01) : pl.alpha;
         img.style.opacity = a.toFixed(3);
+        // ...but a hidden picture blown up far past its own pixels (the whole sea at the end of
+        // the dive is ~100x) is taken out completely: kept, it filled an iPhone's graphics
+        // memory and showed as black patches and lines over Bilgah. It is not needed again
+        // before the camera is much higher.
+        img.style.visibility = hidden && pl.sx > 12 ? 'hidden' : 'visible';
         // the glow of the air around the whole sea travels with its picture
         if (i === 0 && glow) glow.style.transform = img.style.transform;
       });
@@ -216,6 +230,8 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       for (const el of [space, glow]) {
         if (!el) continue;
         el.style.opacity = (warm ? Math.max(sky, 0.01) : sky).toFixed(3);
+        // low down the glow is blown up hundreds of times: out of the graphics memory then
+        el.style.visibility = !warm && sky < 0.005 ? 'hidden' : 'visible';
       }
 
       // readout: height of a camera that sees this much ground across the screen, and where it is
@@ -247,7 +263,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         end.style.visibility = fade < 0.005 ? 'hidden' : 'visible';
       }
       // the top bar goes see-through and light while it is over the dark first screen
-      const over = sec.getBoundingClientRect().bottom > 80 && fade < 0.5 ? 'on' : 'off';
+      const over = secTop + sec.offsetHeight > 80 && fade < 0.5 ? 'on' : 'off';
       if (root.dataset.dive !== over) root.dataset.dive = over;
 
       if (marker) {
@@ -372,14 +388,13 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
             >
               {/* Tall screens get the loop turned 90° (shot straight down, it has no "up"), so
                   it fills a phone at full resolution instead of blowing up a thin slice of a
-                  wide frame. Wide screens: WebM (smaller) before MP4. */}
+                  wide frame. Phones and Apple devices get H.264 MP4 only: every phone decodes
+                  it in hardware, while iPhones decode WebM (VP9) in software, which made the
+                  whole first screen stutter. Other wide screens: WebM (smaller) before MP4. */}
               {portrait ? (
-                <>
-                  {data.video.portraitWebm && (
-                    <source src={`${base}${data.video.portraitWebm}`} type="video/webm" />
-                  )}
-                  <source src={`${base}${data.video.portrait}`} type="video/mp4" />
-                </>
+                <source src={`${base}${data.video.portrait}`} type="video/mp4" />
+              ) : apple ? (
+                <source src={`${base}${data.video.mp4}`} type="video/mp4" />
               ) : (
                 <>
                   {big && data.video.webm1440 && (
