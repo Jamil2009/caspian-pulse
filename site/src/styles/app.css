@@ -368,6 +368,8 @@ html[data-dive='on'] .lang option {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  /* own layer: drawn over moving layers, it otherwise left stale pieces on screen */
+  will-change: opacity;
 }
 
 .dive__hud-label {
@@ -393,6 +395,8 @@ html[data-dive='on'] .lang option {
   display: grid;
   justify-items: end;
   gap: 18px;
+  /* own layer: drawn over moving layers, it otherwise left stale pieces on screen */
+  will-change: transform;
 }
 
 .dive__rail ol {

@@ -96,7 +96,6 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const st = stage.current;
     if (!data || !sec || !st) return;
     const imgs = [...st.querySelectorAll<HTMLImageElement>('.dive__layer')];
-    const map = st.querySelector<HTMLElement>('.dive__map');
     const marker = st.querySelector<HTMLElement>('.dive__marker');
     const parts = [...st.querySelectorAll<HTMLElement>('[data-show]')];
     const video = st.querySelector<HTMLElement>('.dive__video');
@@ -118,6 +117,12 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     if (!first || !last) return;
     const [tx, ty] = data.target;
     let frame = 0;
+    // Warm-up: right after loading, while the waves still cover everything, every picture is
+    // drawn once (at 1% opacity, unseen under the video), so the phone decodes and uploads them
+    // now and not in the middle of the transition.
+    let warm = true;
+    let videoGone = false;
+    let alive = true;
 
     const draw = () => {
       frame = 0;
@@ -192,15 +197,16 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       // The video belongs to the rise only. (The dive ends lower than the rise starts, so judging
       // by height alone brought the waves back over Bilgah at the end.)
       const videoScale = p < 0.34 ? Math.min(1, mppLow / mpp) : 0;
-      const videoOn = video ? videoScale > 0.95 : false; // still fully opaque
       placed.forEach((pl, i) => {
         const img = imgs[i];
         if (!img) return;
-        const hidden = pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers);
-        img.style.visibility = hidden ? 'hidden' : 'visible';
-        if (hidden) return;
+        const hidden = !warm && (pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers));
         img.style.transform = `translate3d(${pl.left.toFixed(1)}px,${pl.top.toFixed(1)}px,0) scale(${pl.sx.toFixed(5)},${pl.sy.toFixed(5)})`;
-        if (i > 0) img.style.opacity = pl.alpha.toFixed(3);
+        // Hidden by opacity, never by visibility: the browser then keeps the decoded picture on
+        // the graphics card instead of rebuilding it the moment it is needed again (that rebuild
+        // was the big stutter on phones where the waves give way to the satellite view).
+        const a = hidden ? 0 : i === 0 ? 1 : warm ? Math.max(pl.alpha, 0.01) : pl.alpha;
+        img.style.opacity = a.toFixed(3);
         // the glow of the air around the whole sea travels with its picture
         if (i === 0 && glow) glow.style.transform = img.style.transform;
       });
@@ -209,8 +215,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       const sky = still ? 0 : smooth(0.4, 0.95, high);
       for (const el of [space, glow]) {
         if (!el) continue;
-        el.style.opacity = sky.toFixed(3);
-        el.style.visibility = sky < 0.005 ? 'hidden' : 'visible';
+        el.style.opacity = (warm ? Math.max(sky, 0.01) : sky).toFixed(3);
       }
 
       // readout: height of a camera that sees this much ground across the screen, and where it is
@@ -244,8 +249,6 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       // the top bar goes see-through and light while it is over the dark first screen
       const over = sec.getBoundingClientRect().bottom > 80 && fade < 0.5 ? 'on' : 'off';
       if (root.dataset.dive !== over) root.dataset.dive = over;
-      // nothing under a full-screen opaque video needs drawing
-      if (map) map.style.visibility = videoOn && !still ? 'hidden' : 'visible';
 
       if (marker) {
         marker.style.transform = `translate3d(${((tx - cx) / mpp + W / 2).toFixed(1)}px,${((cy - ty) / mpp + H / 2).toFixed(1)}px,0)`;
@@ -259,10 +262,13 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         video.style.opacity = o.toFixed(3);
         video.style.visibility = o < 0.005 ? 'hidden' : 'visible';
         if (video instanceof HTMLVideoElement) {
-          if (o < 0.005) {
-            if (!video.paused) video.pause();
-          } else if (video.paused) {
-            video.play().catch(() => undefined);
+          // only on the change, not every frame (a phone that refuses autoplay, e.g. in power
+          // saving mode, would otherwise be asked again 60 times a second)
+          const gone = o < 0.005;
+          if (gone !== videoGone) {
+            videoGone = gone;
+            if (gone) video.pause();
+            else video.play().catch(() => undefined);
           }
         }
       }
@@ -283,11 +289,20 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       if (!frame) frame = requestAnimationFrame(draw);
     };
     draw();
+    void Promise.all(imgs.map((im) => im.decode().catch(() => undefined))).then(() => {
+      if (!alive) return;
+      request();
+      window.setTimeout(() => {
+        warm = false;
+        if (alive) request();
+      }, 1500);
+    });
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', request);
     return () => {
       window.removeEventListener('scroll', request);
       window.removeEventListener('resize', request);
+      alive = false;
       cancelAnimationFrame(frame);
       delete root.dataset.dive;
     };

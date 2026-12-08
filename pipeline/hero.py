@@ -52,6 +52,39 @@ def feather(img: Image.Image, oval: bool) -> Image.Image:
     return out
 
 
+def clean_water(img: Image.Image) -> Image.Image:
+    """MODIS's nadir model is poor over open water: the sea came out in purple-grey patches with
+    sharp seams where the satellite's tiles and days meet. Inside the water, keep the large-scale
+    colour (the turquoise shallows of the north) and settle the rest to one deep-sea tone; the
+    land is untouched."""
+    from scipy import ndimage
+
+    x = np.asarray(img.convert("RGB")).astype("float32") / 255
+    r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    lum = 0.3 * r + 0.59 * g + 0.11 * b
+    # water: blue holds up against red and green (desert, forest and snow do not)
+    water = (b >= 0.85 * r) & (b >= 0.6 * g) & (lum < 0.55)
+    water = ndimage.binary_opening(water, iterations=2)
+    lab, n = ndimage.label(water)
+    if n:
+        sizes = ndimage.sum(water, lab, range(1, n + 1))
+        water = np.isin(lab, 1 + np.flatnonzero(sizes > 400))  # seas and big lakes only
+    water = ndimage.binary_fill_holes(water)
+    w = water.astype("float32")
+    # colour of the water around each pixel, ignoring the land (normalised masked blur)
+    sigma = 14
+    den = ndimage.gaussian_filter(w, sigma) + 1e-6
+    blur = np.dstack([ndimage.gaussian_filter(x[..., k] * w, sigma) / den for k in range(3)])
+    shallow = np.clip((blur[..., 1] - blur[..., 0] - 0.03) / 0.10, 0, 1)
+    shallow = shallow * shallow * (3 - 2 * shallow)
+    deep = np.array([0.035, 0.105, 0.145], dtype="float32")
+    sea = blur * shallow[..., None] + deep * (1 - shallow[..., None])
+    edge = ndimage.gaussian_filter(w, 1.2)[..., None]  # soft coastline, no stair steps
+    out = x * (1 - edge) + sea * edge
+    print(f"  water cleaned on {water.mean():.0%} of the picture")
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype("uint8"))
+
+
 def to_image(rgb: np.ndarray) -> Image.Image:
     x = np.clip((rgb - LOW) / (HIGH - LOW), 0, 1) ** GAMMA
     x = np.nan_to_num(x, nan=0.0)
@@ -156,6 +189,8 @@ def main() -> None:
                        "w": img.width, "h": img.height})
     for lay in layers:
         raw = Image.open(RAW / f"{lay['key']}.png")
+        if lay["key"] == "caspian":
+            raw = clean_water(raw)
         soft = feather(raw, oval=lay["key"] == "caspian")
         soft.save(OUT / f"{lay['key']}.webp", quality=84, method=6)
         print(lay["key"], raw.size, (OUT / f"{lay['key']}.webp").stat().st_size // 1024, "KB")
