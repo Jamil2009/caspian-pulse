@@ -2,7 +2,9 @@
 
     python pipeline/hero.py
 
-Three real-colour layers in one map grid (UTM 39N), each sharper and smaller than the last:
+The planet first, then three real-colour layers in one map grid (UTM 39N), each sharper and
+smaller than the last:
+  globe     the Earth seen from orbit above the Caspian, from NASA's Blue Marble (MODIS)
   caspian   the whole sea, MODIS nadir-adjusted reflectance (MCD43A4), summer 2025, 750 m
   absheron  the Absheron peninsula, Sentinel-2, summer 2025, 50 m
   bilgah    the beach picture the site already shows (Sentinel-2, 10 m)
@@ -89,6 +91,68 @@ def to_image(rgb: np.ndarray) -> Image.Image:
     x = np.clip((rgb - LOW) / (HIGH - LOW), 0, 1) ** GAMMA
     x = np.nan_to_num(x, nan=0.0)
     return Image.fromarray((x * 255).astype("uint8"))
+
+
+BLUE_MARBLE = RAW / "bluemarble.jpg"  # NASA Blue Marble Next Generation, 8192x4096, from GIBS
+GLOBE_URL = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap"
+             "&VERSION=1.3.0&LAYERS=BlueMarble_NextGeneration&STYLES=&CRS=EPSG:4326"
+             "&BBOX=-90,-180,90,180&WIDTH=8192&HEIGHT=4096&FORMAT=image/jpeg")
+EARTH_R = 6_371_000.0
+GLOBE_PX = 2048
+GLOBE_MARGIN = 1.16  # picture is this many planet radii across each half (room for the air)
+
+
+def globe_layer(lon0: float, lat0: float, target_xy: list[float]):
+    """The Earth from far away, centred on Bilgah (orthographic view), with a thin glowing rim of
+    air. Near the centre an orthographic view matches the map grid closely, so the camera can
+    fly from this picture straight into the satellite layers."""
+    from scipy import ndimage
+
+    if not BLUE_MARBLE.exists():
+        import urllib.request
+
+        req = urllib.request.Request(GLOBE_URL, headers={"User-Agent": "static-site-build/1.0"})
+        BLUE_MARBLE.write_bytes(urllib.request.urlopen(req, timeout=300).read())
+    tex = np.asarray(Image.open(BLUE_MARBLE).convert("RGB")).astype("float32") / 255
+    th, tw = tex.shape[:2]
+    n = GLOBE_PX
+    r = n / 2 / GLOBE_MARGIN
+    yy, xx = np.mgrid[0:n, 0:n].astype("float64")
+    x = (xx + 0.5 - n / 2) / r
+    y = (n / 2 - yy - 0.5) / r
+    rho = np.hypot(x, y)
+    inside = rho < 1
+    c = np.arcsin(np.clip(rho, 0, 1))
+    phi0, lam0 = np.radians(lat0), np.radians(lon0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        lat = np.arcsin(np.cos(c) * np.sin(phi0) + np.where(rho > 0, y * np.sin(c) * np.cos(phi0) / rho, 0))
+        lon = lam0 + np.arctan2(x * np.sin(c), rho * np.cos(c) * np.cos(phi0) - y * np.sin(c) * np.sin(phi0))
+    lon = (np.degrees(lon) + 180) % 360 - 180
+    lat = np.degrees(lat)
+    col = (lon + 180) / 360 * tw - 0.5
+    row = (90 - lat) / 180 * th - 0.5
+    rgb = np.dstack([ndimage.map_coordinates(tex[..., k], [row, col], order=1, mode="wrap")
+                     for k in range(3)])
+    mu = np.cos(c)  # 1 at the centre, 0 at the edge
+    # a little darker and bluer towards the edge, the way the air looks from orbit
+    shade = (0.35 + 0.65 * mu ** 0.6)[..., None]
+    haze = ((1 - mu) ** 2.2 * 0.55)[..., None]
+    air = np.array([0.45, 0.68, 1.0])
+    rgb = rgb * shade * (1 - haze) + air * haze
+    # antialiased edge of the planet, then a soft glow of air outside it
+    disk = np.clip((1 - rho) * r + 0.5, 0, 1)
+    out_d = np.clip(rho - 1, 0, None)
+    glow = np.exp(-out_d / 0.022) * 0.85 + np.exp(-out_d / 0.07) * 0.25
+    glow = np.where(inside, 0, glow)
+    a = np.clip(disk + glow * (1 - disk), 0, 1)
+    colour = np.where(disk[..., None] > 0, rgb, air)
+    colour = colour * disk[..., None] + air * (1 - disk[..., None])
+    img = np.dstack([np.clip(colour, 0, 1), a])
+    out = Image.fromarray((img * 255).astype("uint8"), "RGBA")
+    half = n / 2 / r * EARTH_R  # metres from the centre to the picture's edge
+    tx, ty = target_xy
+    bounds = [tx - half, ty - half, tx + half, ty + half]
+    return out, bounds
 
 
 def median(stack: np.ndarray) -> np.ndarray:
@@ -208,17 +272,13 @@ def main() -> None:
     lon, lat = Transformer.from_crs(CRS, "EPSG:4326", always_xy=True).transform(*target)
     # targetLonLat: for the latitude/longitude readout while the camera moves
     hero = {"crs": CRS, "target": target, "targetLonLat": [lon, lat], "layers": layers}
-    # Optional waves loop over the title (made by hand with ffmpeg from a 4K Pexels clip, see the
-    # site footer); kept when the pictures are rebuilt.
-    if (OUT / "waves-1080.mp4").exists():
-        # webm1440: big or sharp screens; portrait: the same loop turned 90° (filmed straight
-        # down, so it has no "up"), so a phone shows it at full resolution instead of blowing up
-        # a thin slice of a wide frame
-        hero["video"] = {"webm": "hero/waves-1080.webm", "webm1440": "hero/waves-1440.webm",
-                         "mp4": "hero/waves-1080.mp4", "portrait": "hero/waves-portrait.mp4",
-                         "portraitWebm": "hero/waves-portrait.webm"}
-        hero["poster"] = "hero/waves.jpg"
-        hero["posterPortrait"] = "hero/waves-portrait.jpg"
+    globe, gb = globe_layer(lon, lat, target)
+    globe.save(OUT / "globe.webp", quality=86, method=6)
+    globe.resize((1024, 1024), Image.LANCZOS).save(OUT / "globe-sm.webp", quality=86, method=6)
+    print("globe", (OUT / "globe.webp").stat().st_size // 1024, "KB")
+    hero["layers"].insert(0, {"key": "globe", "src": "hero/globe.webp",
+                              "small": "hero/globe-sm.webp", "bounds": gb,
+                              "w": GLOBE_PX, "h": GLOBE_PX})
     (OUT / "hero.json").write_text(json.dumps(hero, indent=1))
     print("wrote", OUT / "hero.json")
 

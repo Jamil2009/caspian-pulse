@@ -9,7 +9,7 @@
   --retreat: #e2552d;
   --retreat-ink: #b83a17;
   --forecast: #ffcf3f;
-  --font-display: 'Unbounded Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Montserrat Variable', 'Inter Variable', system-ui, sans-serif;
   --font-body:
     'Inter Variable', system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
     sans-serif;
@@ -242,40 +242,15 @@ html[data-dive='on'] .lang option {
   will-change: opacity;
 }
 
-/* the bright rim of air around the sea seen from orbit; moves with the whole-sea picture */
-.dive__glow {
+.dive__canvas {
   position: absolute;
-  top: 0;
-  left: 0;
-  transform-origin: 0 0;
-  opacity: 0;
-  will-change: transform, opacity;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.dive__glow::before {
-  content: '';
-  position: absolute;
-  inset: -22% -26%;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    rgb(120 200 235 / 0.34) 0%,
-    rgb(70 150 200 / 0.18) 55%,
-    rgb(40 110 170 / 0.07) 78%,
-    transparent 100%
-  );
-}
-
-.dive__layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  max-width: none;
-  transform-origin: 0 0;
-  will-change: transform, opacity;
-  user-select: none;
-  pointer-events: none;
+.dive__src {
+  display: none;
 }
 
 /* Soft edges are baked into the pictures (pipeline/hero.py): CSS masks on these huge scaled
@@ -316,16 +291,6 @@ html[data-dive='on'] .lang option {
   white-space: nowrap;
   color: #fff;
   text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
-}
-
-.dive__video {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  will-change: opacity;
 }
 
 /* keeps white text readable over bright land and glare */
@@ -513,11 +478,6 @@ html[data-dive='on'] .lang option {
     display: none;
   }
 
-  /* one big blended layer less for phones */
-  .dive__glow {
-    display: none;
-  }
-
   .dive__hud {
     top: 78px;
     bottom: auto;
@@ -655,7 +615,12 @@ html[data-dive='on'] .lang option {
 /* the first screen arrives: the title word by word out of a blur, the rest after it */
 .dive__word {
   display: inline-block;
-  animation: word-in 1.1s var(--ease) both;
+  /* room above and below inside the word's own box: while it animates the browser clips a word
+     to its box, which cut off tails and marks below the line (g, ç, ş, ğ in Azerbaijani) */
+  padding: 0.12em 0 0.22em;
+  margin: -0.12em 0 -0.22em;
+  /* backwards: nothing (no blur, no layer) is left on the word once it has arrived */
+  animation: word-in 1.1s var(--ease) backwards;
   animation-delay: calc(0.15s + var(--i, 0) * 0.11s);
 }
 
@@ -1308,7 +1273,7 @@ html[data-dive='on'] .lang option {
 
 :lang(zh) {
   --font-display:
-    'Unbounded Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
+    'Montserrat Variable', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
     'Source Han Sans SC', system-ui, sans-serif;
 }
 

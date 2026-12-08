@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { useI18n } from '../i18n/context';
 
 /**
- * The first screen: a camera that dives from the whole Caspian (seen from space) down to the
- * beach at Bilgah as you scroll, then hands over to the shore map below.
+ * The first screen: the Earth seen from far out in space; scrolling flies the camera in, to the
+ * whole Caspian, then Absheron, then the beach at Bilgah, and hands over to the shore map below.
  *
- * Three real satellite pictures share one map grid (UTM 39N, metres); hero.json gives each
- * one's bounds. The camera is a centre point and a size of one screen pixel in metres; every
- * frame each picture is placed with a single CSS transform, and the sharper pictures fade in
- * as the camera gets close enough for them. Optional: a video of waves over the title.
+ * The planet (NASA Blue Marble, centred on Bilgah) and three real satellite pictures share one
+ * map grid (UTM 39N, metres); hero.json gives each one's bounds. The camera is a centre point
+ * and a size of one screen pixel in metres; every frame the visible part of each picture is
+ * drawn on one canvas, and the sharper pictures fade in as the camera gets close enough.
  */
 
 interface Layer {
@@ -25,27 +25,20 @@ interface HeroData {
   /** the same point in degrees, for the coordinates readout */
   targetLonLat?: [number, number];
   layers: Layer[];
-  video?: {
-    webm: string;
-    /** sharper copy for big screens */
-    webm1440?: string;
-    mp4: string;
-    portrait: string;
-    portraitWebm?: string;
-  } | null;
-  poster?: string | null;
-  posterPortrait?: string | null;
 }
 
 const base = import.meta.env.BASE_URL;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (a: number, b: number, v: number) => {
-  const t = clamp01((v - a) / (b - a));
+  const t = b === a ? (v >= a ? 1 : 0) : clamp01((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
 /** 0 → 1 → 0 across [a, b, c, d]: fade in from a to b, hold, fade out from c to d. */
 const window4 = (a: number, b: number, c: number, d: number, v: number) =>
   Math.min(smooth(a, b, v), 1 - smooth(c, d, v));
+
+/** How many planet radii the globe picture spans from its centre to its edge (pipeline/hero.py). */
+const GLOBE_MARGIN = 1.16;
 
 /** Chapters of the journey: where each starts (for the rail) and where a click takes you. */
 const STEPS = [
@@ -71,25 +64,12 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
   const [data, setData] = useState<HeroData | null>(null);
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [phone] = useState(() => window.matchMedia('(max-width: 820px)').matches);
-  const [portrait] = useState(() => window.matchMedia('(orientation: portrait)').matches);
-  // a big or very sharp wide screen gets the 1440p loop (phones never: data and memory)
-  // iPhone, iPad and Safari on a Mac (all iOS browsers are Safari inside)
-  const [apple] = useState(() => {
-    const ua = navigator.userAgent;
-    return (
-      /iPhone|iPad|iPod/.test(ua) ||
-      (/Macintosh/.test(ua) && !/Chrome|Chromium|Firefox|Edg/.test(ua))
-    );
-  });
-  const [big] = useState(
-    () => !phone && Math.max(screen.width, screen.height) * window.devicePixelRatio > 2200,
-  );
 
   useEffect(() => {
     // the top bar starts see-through over this screen (the scroll code keeps it right after)
     document.documentElement.dataset.dive = 'on';
     // no-cache: always ask whether a newer file exists (GitHub Pages lets browsers keep files
-    // for 10 minutes, which hid a newly added video from returning visitors)
+    // for 10 minutes, which hid newly published pictures from returning visitors)
     fetch(`${base}hero/hero.json`, { cache: 'no-cache' })
       .then((r) => (r.ok ? (r.json() as Promise<HeroData>) : null))
       .then(setData)
@@ -103,12 +83,15 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const sec = section.current;
     const st = stage.current;
     if (!data || !sec || !st) return;
-    const imgs = [...st.querySelectorAll<HTMLImageElement>('.dive__layer')];
+    const imgs = [...st.querySelectorAll<HTMLImageElement>('.dive__src')];
+    const canvas = st.querySelector<HTMLCanvasElement>('.dive__canvas');
+    const ctx = canvas?.getContext('2d', { alpha: true }) ?? null;
+    // device pixels per CSS pixel, capped at 2: a 3x phone screen would triple the pixels drawn
+    // every frame for detail the pictures do not have
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
     const marker = st.querySelector<HTMLElement>('.dive__marker');
     const parts = [...st.querySelectorAll<HTMLElement>('[data-show]')];
-    const video = st.querySelector<HTMLElement>('.dive__video');
     const space = st.querySelector<HTMLElement>('.dive__space');
-    const glow = st.querySelector<HTMLElement>('.dive__glow');
     const hud = st.querySelector<HTMLElement>('.dive__hud');
     const altOut = st.querySelector<HTMLElement>('.dive__alt');
     const posOut = st.querySelector<HTMLElement>('.dive__pos');
@@ -120,16 +103,12 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     let step = -1;
     let altText = '';
     let posText = '';
-    const first = data.layers[0];
+    const globeL = data.layers.find((l) => l.key === 'globe');
+    const seaL = data.layers.find((l) => l.key === 'caspian');
     const last = data.layers.at(-1);
-    if (!first || !last) return;
+    if (!globeL || !seaL || !last) return;
     const [tx, ty] = data.target;
     let frame = 0;
-    // Warm-up: right after loading, while the waves still cover everything, every picture is
-    // drawn once (at 1% opacity, unseen under the video), so the phone decodes and uploads them
-    // now and not in the middle of the transition.
-    let warm = true;
-    let videoGone = false;
     let alive = true;
 
     const draw = () => {
@@ -142,50 +121,58 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
 
       /*
        * One journey in three parts, all on a log scale of "metres per screen pixel":
-       *   rise  (p 0 → 0.26)    low over the coast, under the waves video, up to space
-       *   hold  (p 0.26 → 0.34) the whole sea beside the caption
-       *   dive  (p 0.34 → 0.92) down to Bilgah
-       * The waves video is the closest layer of the same camera: it shrinks exactly as fast
-       * as the satellite under it, so the two read as one motion.
+       *   approach (p 0 → 0.27)    from the whole planet in to the whole sea
+       *   hold     (p 0.27 → 0.34) the whole sea beside its caption
+       *   dive     (p 0.34 → 0.92) down to Bilgah
        */
-      const [a0, b0, a1, b1] = first.bounds;
-      // whole picture inside the screen with a little room around it (its edges fade out)
+      const [a0, b0, a1, b1] = seaL.bounds;
+      // whole sea inside the screen with a little room around it (its edges fade out)
       const mppSea = Math.max((a1 - a0) / W, (b1 - b0) / H) * 1.06;
       const [c0, d0, c1, d1] = last.bounds;
       // a little closer than "just covers", so the soft edges of the beach picture stay off-screen
       const mppBeach = Math.min((c1 - c0) / W, (d1 - d0) / H) * 0.86;
       const mppLow = mppBeach * 1.4;
+      // the planet: a small world beside the title (right of it on wide screens, below it on tall)
+      const earthR = (globeL.bounds[2] - globeL.bounds[0]) / 2 / GLOBE_MARGIN;
+      const wide = W > H;
+      const mppGlobe = (2 * earthR) / Math.min(H * (wide ? 0.62 : 0.5), W * (wide ? 0.38 : 0.84));
+      // Bilgah is the planet's centre; where it sits on screen, in pixels from the centre (up +)
+      const gx = wide ? W * 0.25 : 0;
+      const gy = wide ? 0 : -H * 0.17;
       // the whole sea sits beside its caption card: to the right on wide screens, and a little
       // higher on tall ones (the card is at the bottom there)
-      const dx = W > H ? W * 0.22 : 0;
-      const dy = W > H ? 0 : -H * 0.1;
+      const dx = wide ? W * 0.22 : 0;
+      const dy = wide ? 0 : -H * 0.1;
       const seaX = (a0 + a1) / 2 - dx * mppSea;
       const seaY = (b0 + b1) / 2 + dy * mppSea;
-      // Bilgah's offset from the screen centre when the whole sea is shown, in pixels
       const sx0 = (tx - seaX) / mppSea;
       const sy0 = (ty - seaY) / mppSea;
       const lerpLog = (from: number, to: number, k: number) =>
         Math.exp(Math.log(from) + (Math.log(to) - Math.log(from)) * k);
+      const lerp = (from: number, to: number, k: number) => from + (to - from) * k;
 
       let mpp: number;
-      let away: number; // 0: Bilgah at the screen centre, 1: at its place in the whole-sea view
+      let offX: number;
+      let offY: number;
       if (p < 0.34) {
-        const r = smooth(0.02, 0.26, p);
-        const u = r * r; // start the climb gently, the way a camera lifts off
-        mpp = lerpLog(mppLow, mppSea, u);
-        away = smooth(0.35, 1, u);
+        const u = smooth(0.015, 0.27, p);
+        mpp = lerpLog(mppGlobe, mppSea, u);
+        offX = lerp(gx, sx0, u);
+        offY = lerp(gy, sy0, u);
       } else {
         const z = smooth(0.34, 0.92, p);
         mpp = lerpLog(mppSea, mppBeach, z);
-        away = 1 - smooth(0, 0.6, z);
+        const away = 1 - smooth(0, 0.6, z);
+        offX = sx0 * away;
+        offY = sy0 * away;
       }
-      const cx = tx - sx0 * away * mpp;
-      const cy = ty - sy0 * away * mpp;
+      const cx = tx - offX * mpp;
+      const cy = ty - offY * mpp;
 
       // Where each picture lands, and how visible it is. A picture fully hidden (transparent,
       // or covered edge to edge by an opaque sharper one) is not drawn at all: on phones every
       // extra big layer the GPU blends costs frames.
-      const placed = data.layers.map((lay, i) => {
+      const placed = data.layers.map((lay) => {
         const [x0, y0, x1, y1] = lay.bounds;
         const left = (x0 - cx) / mpp + W / 2;
         const top = (cy - y1) / mpp + H / 2;
@@ -193,7 +180,13 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
         const h = (y1 - y0) / mpp;
         // a sharper picture appears once the camera is close enough to need it
         const native = (x1 - x0) / lay.w;
-        const alpha = i === 0 ? 1 : clamp01(Math.log((native * 3.5) / mpp) / Math.log(2.5));
+        const alpha =
+          lay.key === 'globe'
+            ? 1
+            : lay.key === 'caspian'
+              ? // the whole-sea picture takes over from the planet on the way in
+                clamp01(Math.log((mppSea * 2.4) / mpp) / Math.log(2.4))
+              : clamp01(Math.log((native * 3.5) / mpp) / Math.log(2.5));
         // its soft edges are 9% wide: "covers" means the solid middle spans the whole screen
         const covers =
           alpha >= 0.999 &&
@@ -203,47 +196,72 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
           top + h * 0.9 >= H;
         return { left, top, sx: w / lay.w, sy: h / lay.h, alpha, covers };
       });
-      // The video belongs to the rise only. (The dive ends lower than the rise starts, so judging
-      // by height alone brought the waves back over Bilgah at the end.)
-      const videoScale = p < 0.34 ? Math.min(1, mppLow / mpp) : 0;
-      placed.forEach((pl, i) => {
-        const img = imgs[i];
-        if (!img) return;
-        const hidden = !warm && (pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers));
-        img.style.transform = `translate3d(${pl.left.toFixed(1)}px,${pl.top.toFixed(1)}px,0) scale(${pl.sx.toFixed(5)},${pl.sy.toFixed(5)})`;
-        // Hidden by opacity, never by visibility: the browser then keeps the decoded picture on
-        // the graphics card instead of rebuilding it the moment it is needed again (that rebuild
-        // was the big stutter on phones where the waves give way to the satellite view).
-        const a = hidden ? 0 : i === 0 ? 1 : warm ? Math.max(pl.alpha, 0.01) : pl.alpha;
-        img.style.opacity = a.toFixed(3);
-        // ...but a hidden picture blown up far past its own pixels (the whole sea at the end of
-        // the dive is ~100x) is taken out completely: kept, it filled an iPhone's graphics
-        // memory and showed as black patches and lines over Bilgah. It is not needed again
-        // before the camera is much higher.
-        img.style.visibility = hidden && pl.sx > 12 ? 'hidden' : 'visible';
-        // the glow of the air around the whole sea travels with its picture
-        if (i === 0 && glow) glow.style.transform = img.style.transform;
-      });
-      // stars and the glow of the atmosphere: only high up (0 low over the coast, 1 in space)
+      /*
+       * The map is drawn on one canvas: of each picture only the part on screen, at screen size.
+       * (As separate layers the browser had to keep huge stretched pictures in graphics memory;
+       * an iPhone ran out of it and stuttered, with black patches and lines.)
+       */
+      if (canvas && ctx) {
+        const cw = Math.round(W * dpr);
+        const ch = Math.round(H * dpr);
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        placed.forEach((pl, i) => {
+          const img = imgs[i];
+          if (!img?.complete || !img.naturalWidth) return;
+          if (pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers)) return;
+          const w = pl.sx * (data.layers[i]?.w ?? 1);
+          const h = pl.sy * (data.layers[i]?.h ?? 1);
+          const x0 = Math.max(pl.left, 0);
+          const y0 = Math.max(pl.top, 0);
+          const x1 = Math.min(pl.left + w, W);
+          const y1 = Math.min(pl.top + h, H);
+          if (x1 <= x0 || y1 <= y0) return;
+          const kx = img.naturalWidth / w;
+          const ky = img.naturalHeight / h;
+          ctx.globalAlpha = pl.alpha;
+          // the planet is drawn smaller than its picture: the better filter avoids shimmer
+          ctx.imageSmoothingQuality = kx > 1.2 ? 'high' : 'low';
+          ctx.drawImage(
+            img,
+            (x0 - pl.left) * kx,
+            (y0 - pl.top) * ky,
+            (x1 - x0) * kx,
+            (y1 - y0) * ky,
+            x0,
+            y0,
+            x1 - x0,
+            y1 - y0,
+          );
+        });
+        ctx.globalAlpha = 1;
+      }
+      // stars: only high up (0 low over the coast, 1 in space)
       const high = clamp01(Math.log(mpp / mppLow) / Math.log(mppSea / mppLow));
-      const sky = still ? 0 : smooth(0.4, 0.95, high);
-      for (const el of [space, glow]) {
-        if (!el) continue;
-        el.style.opacity = (warm ? Math.max(sky, 0.01) : sky).toFixed(3);
-        // low down the glow is blown up hundreds of times: out of the graphics memory then
-        el.style.visibility = !warm && sky < 0.005 ? 'hidden' : 'visible';
+      const sky = still ? 1 : smooth(0.4, 0.95, high);
+      if (space) {
+        space.style.opacity = sky.toFixed(3);
+        space.style.visibility = sky < 0.005 ? 'hidden' : 'visible';
       }
 
       // readout: height of a camera that sees this much ground across the screen, and where it is
       if (hud && altOut && posOut && data.targetLonLat) {
         const km = (W * mpp * 0.87) / 1000;
         const a = `${num(km, km < 10 ? 1 : 0)} ${d.km}`;
-        const lat = lat0 + (cy - ty) / 111320;
-        const lon = lon0 + (cx - tx) / (111320 * Math.cos((lat0 * Math.PI) / 180));
-        const pos = `${lat.toFixed(2)}° N  ${lon.toFixed(2)}° E`;
+        // the camera's ground point; flat-earth arithmetic is only right close up, so from far
+        // out (planet and approach) the camera is said to be above Bilgah, where it is heading
+        const near = mpp <= mppSea;
+        const lat = near ? lat0 + (cy - ty) / 111320 : lat0;
+        const lon = near ? lon0 + (cx - tx) / (111320 * Math.cos((lat0 * Math.PI) / 180)) : lon0;
+        const pos = `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? 'S' : 'N'}  ${Math.abs(lon).toFixed(2)}° ${lon < 0 ? 'W' : 'E'}`;
         if (a !== altText) altOut.textContent = altText = a;
         if (pos !== posText) posOut.textContent = posText = pos;
-        const o = still ? 0 : window4(0.1, 0.17, 0.95, 0.99, p);
+        // wide screens show it from the start (beside the title); tall ones once the title is gone
+        const o = still ? 0 : window4(wide ? -1 : 0.1, wide ? -0.5 : 0.17, 0.95, 0.99, p);
         hud.style.opacity = o.toFixed(3);
         hud.style.visibility = o < 0.01 ? 'hidden' : 'visible';
       }
@@ -268,25 +286,8 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
 
       if (marker) {
         marker.style.transform = `translate3d(${((tx - cx) / mpp + W / 2).toFixed(1)}px,${((cy - ty) / mpp + H / 2).toFixed(1)}px,0)`;
-        marker.style.opacity = window4(0.16, 0.24, 0.42, 0.52, p).toFixed(3);
-      }
-      if (video) {
-        // Full screen the whole time (shrinking it showed its rectangular edges): it simply
-        // dissolves into the satellite picture as the camera starts to climb, and stops
-        // decoding once gone, so phones spend nothing on it during the flight.
-        const o = still ? 1 : smooth(0.55, 0.95, videoScale);
-        video.style.opacity = o.toFixed(3);
-        video.style.visibility = o < 0.005 ? 'hidden' : 'visible';
-        if (video instanceof HTMLVideoElement) {
-          // only on the change, not every frame (a phone that refuses autoplay, e.g. in power
-          // saving mode, would otherwise be asked again 60 times a second)
-          const gone = o < 0.005;
-          if (gone !== videoGone) {
-            videoGone = gone;
-            if (gone) video.pause();
-            else video.play().catch(() => undefined);
-          }
-        }
+        // Bilgah is marked on the planet from the start: where the flight is going
+        marker.style.opacity = window4(-1, -0.5, 0.42, 0.52, p).toFixed(3);
       }
       for (const el of parts) {
         const [a, b, c, e] = (el.dataset.show ?? '0,0,1,1').split(',').map(Number) as [
@@ -305,14 +306,17 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       if (!frame) frame = requestAnimationFrame(draw);
     };
     draw();
-    void Promise.all(imgs.map((im) => im.decode().catch(() => undefined))).then(() => {
-      if (!alive) return;
-      request();
-      window.setTimeout(() => {
-        warm = false;
-        if (alive) request();
-      }, 1500);
-    });
+    // Decode every picture ahead and draw each once, unseen, so the first frame that needs one
+    // does not have to prepare it mid-flight.
+    for (const im of imgs) {
+      im.decode()
+        .then(() => {
+          if (!alive || !ctx) return;
+          ctx.drawImage(im, 0, 0, 1, 1);
+          request();
+        })
+        .catch(() => undefined);
+    }
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', request);
     return () => {
@@ -330,7 +334,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const span = sec.offsetHeight - window.innerHeight;
     window.scrollTo({ top: sec.offsetTop + span * k, behavior: still ? 'auto' : 'smooth' });
   };
-  const steps = [d.waves, d.sea, d.absheron.title, t.areas.bilgah.name];
+  const steps = [d.earth, d.sea, d.absheron.title, t.areas.bilgah.name];
 
   return (
     <section
@@ -341,71 +345,24 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       <div ref={stage} className="dive__stage">
         <div className="dive__space" aria-hidden="true" />
         <div className="dive__map" aria-hidden="true">
-          {data?.layers[0] && (
-            <div
-              className="dive__glow"
-              style={{ width: data.layers[0].w, height: data.layers[0].h }}
-            />
-          )}
+          <canvas className="dive__canvas" />
+          {/* sources for the canvas, never shown themselves */}
           {data?.layers.map((lay, i) => (
             <img
               key={lay.key}
-              className={`dive__layer dive__layer--${lay.key}`}
+              className="dive__src"
               src={`${base}${phone && lay.small ? lay.small : lay.src}`}
               width={lay.w}
               height={lay.h}
               alt=""
               decoding="async"
               fetchPriority={i === 0 ? 'high' : 'low'}
-              style={i > 0 ? { opacity: 0 } : undefined}
             />
           ))}
           <span className="dive__marker">
             <span>{t.areas.bilgah.name}</span>
           </span>
         </div>
-        {data?.video &&
-          (still ? (
-            // no moving picture for people who asked for less motion: the first frame only
-            (portrait ? data.posterPortrait : data.poster) && (
-              <img
-                className="dive__video"
-                src={`${base}${portrait ? data.posterPortrait : data.poster}`}
-                alt=""
-                aria-hidden="true"
-              />
-            )
-          ) : (
-            <video
-              className="dive__video"
-              poster={`${base}${portrait ? data.posterPortrait : data.poster}`}
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-            >
-              {/* Tall screens get the loop turned 90° (shot straight down, it has no "up"), so
-                  it fills a phone at full resolution instead of blowing up a thin slice of a
-                  wide frame. Phones and Apple devices get H.264 MP4 only: every phone decodes
-                  it in hardware, while iPhones decode WebM (VP9) in software, which made the
-                  whole first screen stutter. Other wide screens: WebM (smaller) before MP4. */}
-              {portrait ? (
-                <source src={`${base}${data.video.portrait}`} type="video/mp4" />
-              ) : apple ? (
-                <source src={`${base}${data.video.mp4}`} type="video/mp4" />
-              ) : (
-                <>
-                  {big && data.video.webm1440 && (
-                    <source src={`${base}${data.video.webm1440}`} type="video/webm" />
-                  )}
-                  <source src={`${base}${data.video.webm}`} type="video/webm" />
-                  <source src={`${base}${data.video.mp4}`} type="video/mp4" />
-                </>
-              )}
-            </video>
-          ))}
         <div className="dive__shade" aria-hidden="true" />
         <div className="dive__end" aria-hidden="true" />
 

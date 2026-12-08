@@ -101,11 +101,11 @@ export function App() {
           <p>
             {t.footer.media}{' '}
             <a
-              href="https://www.pexels.com/video/1918465/"
+              href="https://visibleearth.nasa.gov/collection/1484/blue-marble"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Pexels
+              NASA Visible Earth
             </a>
           </p>
         </footer>
@@ -178,8 +178,12 @@ export function App() {
         <p>{t.footer.data}</p>
         <p>
           {t.footer.media}{' '}
-          <a href="https://www.pexels.com/video/1918465/" target="_blank" rel="noopener noreferrer">
-            Pexels
+          <a
+            href="https://visibleearth.nasa.gov/collection/1484/blue-marble"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            NASA Visible Earth
           </a>
         </p>
       </footer>

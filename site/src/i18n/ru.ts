@@ -16,7 +16,7 @@ export const ru: Dict = {
   },
   dive: {
     hint: 'Листайте вниз, чтобы приблизиться',
-    waves: 'Волны',
+    earth: 'Земля',
     sea: 'Каспий',
     alt: 'Высота',
     km: 'км',
@@ -164,6 +164,6 @@ export const ru: Dict = {
     made: 'Сделал Джамиль Фарадж, Баку.',
     data: 'Данные: Landsat (NASA/USGS); содержит изменённые данные Copernicus Sentinel 2015–2025 (ESA); уровень Каспия: NASA Global Water Monitor; причалы и порты © участники OpenStreetMap.',
     media:
-      'Снимок всего моря: MODIS MCD43A4 (NASA). Видео волн: Pexels (свободная лицензия), источник:',
+      'Планета: NASA Blue Marble Next Generation; снимок всего моря: MODIS MCD43A4 (NASA). Источник:',
   },
 };

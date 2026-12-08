@@ -1,4 +1,4 @@
-import '@fontsource-variable/unbounded';
+import '@fontsource-variable/montserrat';
 import '@fontsource-variable/inter';
 import './styles/app.css';
 import './styles/sections.css';

@@ -34,7 +34,7 @@ export const az: Dict = {
   },
   dive: {
     hint: 'Yaxınlaşmaq üçün aşağı sürüşdürün',
-    waves: 'Dalğalar',
+    earth: 'Yer',
     sea: 'Xəzər',
     alt: 'Hündürlük',
     km: 'km',
@@ -170,6 +170,6 @@ export const az: Dict = {
     made: 'Müəllif: Jamil Faraj, Bakı.',
     data: 'Məlumatlar: Landsat (NASA/USGS); dəyişdirilmiş Copernicus Sentinel məlumatları 2015–2025 (ESA); Xəzərin səviyyəsi: NASA Global Water Monitor; körpülər və limanlar © OpenStreetMap iştirakçıları.',
     media:
-      'Bütün dənizin şəkli: MODIS MCD43A4 (NASA). Dalğa videosu: Pexels (pulsuz lisenziya), mənbə:',
+      'Planet: NASA Blue Marble Next Generation; bütün dənizin şəkli: MODIS MCD43A4 (NASA). Mənbə:',
   },
 };
