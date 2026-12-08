@@ -9,6 +9,7 @@ export const en = {
       `Since ${year} the sea has fallen ${drop}. Satellites saw every metre of it. This site measures, beach by beach, where the water has gone and where it will be in 2030.`,
     cta: 'See the shore',
     chartLabel: 'Caspian Sea level by year',
+    chartHint: 'Move along the chart to see any year.',
     chartNote: 'Mean level per year, metres relative to mean sea level. Satellite altimetry, NASA.',
     now: 'now',
   },
@@ -30,6 +31,13 @@ export const en = {
     bilgah: (m: string) =>
       `Since 1995 the sea here has pulled back by about ${m}. See it year by year.`,
   },
+  facts: {
+    title: 'The Caspian in numbers',
+    level: 'fall in the Caspian’s level since 1995',
+    beach: 'the sea has pulled back at Bilgah beach',
+    ahead: 'more by 2030 at the current pace',
+    years: 'years of satellite images, 1985–2025',
+  },
   areas: {
     title: 'Choose a shore',
     bilgah: { name: 'Bilgah', place: 'North coast of Absheron, Baku' },
@@ -38,6 +46,10 @@ export const en = {
     soon: 'Processing',
   },
   beach: {
+    modeCompare: 'Then and now',
+    modeTimeline: 'Year by year',
+    compareHint: 'Drag the line',
+    compareLabel: (a: number, b: number) => `Compare ${a} with ${b}`,
     year: 'Year',
     play: 'Play',
     pause: 'Pause',

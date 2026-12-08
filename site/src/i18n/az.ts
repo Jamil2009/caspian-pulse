@@ -29,6 +29,7 @@ export const az: Dict = {
       `${y(year)} ildən bəri dəniz ${drop} aşağı düşüb. Peyklər bunun hər metrini görüb. Bu sayt hər çimərlik üzrə suyun hara çəkildiyini və 2030-cu ildə harada olacağını ölçür.`,
     cta: 'Sahilə bax',
     chartLabel: 'Xəzər dənizinin səviyyəsi illər üzrə',
+    chartHint: 'İstənilən ili görmək üçün qrafik üzərində gəzdirin.',
     chartNote: 'İllik orta səviyyə, okean səviyyəsinə nisbətən metrlə. NASA peyk altimetriyası.',
     now: 'indi',
   },
@@ -50,6 +51,13 @@ export const az: Dict = {
     bilgah: (m: string) =>
       `1995-ci ildən bəri dəniz burada təxminən ${m} geri çəkilib. İl-il necə olduğuna baxın.`,
   },
+  facts: {
+    title: 'Rəqəmlərlə Xəzər',
+    level: 'Xəzərin səviyyəsi 1995-ci ildən bəri düşüb',
+    beach: 'Bilgəh çimərliyində dəniz geri çəkilib',
+    ahead: 'indiki templə 2030-a qədər daha çəkiləcək',
+    years: 'il peyk şəkilləri, 1985–2025',
+  },
   areas: {
     title: 'Sahil seçin',
     bilgah: { name: 'Bilgəh', place: 'Abşeronun şimal sahili, Bakı' },
@@ -58,6 +66,10 @@ export const az: Dict = {
     soon: 'Hesablanır',
   },
   beach: {
+    modeCompare: 'Əvvəl və indi',
+    modeTimeline: 'İlbəil',
+    compareHint: 'Xətti sürüşdürün',
+    compareLabel: (a: number, b: number) => `${a} və ${b} illərinin müqayisəsi`,
     year: 'İl',
     play: 'Oynat',
     pause: 'Dayandır',

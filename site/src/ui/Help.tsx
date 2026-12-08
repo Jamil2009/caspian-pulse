@@ -14,7 +14,7 @@ export function Help() {
 
   return (
     <section className="help" id="help" aria-labelledby="help-title">
-      <h2 id="help-title" className="section-title">
+      <h2 id="help-title" className="section-title" data-num="03">
         {h.title}
       </h2>
       <p className="section-lead">{h.lead}</p>

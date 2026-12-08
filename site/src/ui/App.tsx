@@ -4,6 +4,7 @@ import { loadArea, loadLevels } from '../data/load';
 import type { AreaData, Levels } from '../data/types';
 import { BeachView } from './BeachView';
 import { Dive } from './Dive';
+import { Facts } from './Facts';
 import { Help } from './Help';
 import { IdeasCallout, IdeasPage } from './IdeasPage';
 import { ModeratePage } from './ModeratePage';
@@ -129,8 +130,14 @@ export function App() {
           bilgahNet={areas.bilgah?.stats.net_median_m ?? null}
         />
 
+        <Facts
+          drop={drop}
+          beachNet={areas.bilgah?.stats.net_median_m ?? null}
+          ahead={areas.bilgah?.stats.forecast_2030_median_m?.trend ?? null}
+        />
+
         <section className="shore" id="shore" aria-labelledby="shore-title">
-          <h2 id="shore-title" className="section-title">
+          <h2 id="shore-title" className="section-title" data-num="01">
             {t.areas.title}
           </h2>
           <div className="picker" role="group" aria-label={t.areas.title}>
@@ -164,7 +171,7 @@ export function App() {
         </section>
         {levels && (
           <section className="hero hero--level" aria-labelledby="level-title">
-            <h2 id="level-title" className="section-title">
+            <h2 id="level-title" className="section-title" data-num="02">
               {t.hero.chartLabel}
             </h2>
             <Pulse levels={levels} />

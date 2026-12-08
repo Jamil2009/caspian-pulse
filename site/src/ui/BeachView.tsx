@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { useI18n } from '../i18n/context';
 import { newLandUrl, pictureUrl } from '../data/load';
 import type { AreaData, Line, Scenario, Transect } from '../data/types';
@@ -55,6 +55,12 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [showTransects, setShowTransects] = useState(false);
   const [showNewLand, setShowNewLand] = useState(true);
+  // "then and now": the first comparison year on the left, the newest on the right of a line
+  // you drag across the picture; opens in this mode, the year-by-year player is one tap away
+  const [compare, setCompare] = useState(true);
+  const [split, setSplit] = useState(50); // % from the left
+  const frameRef = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
   const year = years[index] ?? years[years.length - 1] ?? 0;
   const lineYear = [...lineYears].reverse().find((y) => y <= year);
   const newLand = data.uncovered;
@@ -64,6 +70,16 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
   const layerYears = newLand ? Object.keys(newLand.hectares).map(Number) : [];
   const layerYear = [...layerYears].sort((a, b) => b - a).find((y) => y <= year);
   const hectares = layerYear !== undefined ? (newLand?.hectares[String(layerYear)] ?? 0) : 0;
+  const nowYear = years[years.length - 1] ?? 0;
+  const thenYear =
+    firstLineYear !== undefined && years.includes(firstLineYear) ? firstLineYear : (years[0] ?? 0);
+  const canCompare = years.length > 1 && thenYear !== nowYear;
+  const comparing = compare && canCompare;
+  const moveSplit = (e: PointerEvent<HTMLDivElement>) => {
+    const box = frameRef.current?.getBoundingClientRect();
+    if (!box) return;
+    setSplit(Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100)));
+  };
 
   // Preload every year's picture so the slider never flashes.
   useEffect(() => {
@@ -158,27 +174,81 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
         </dl>
       </header>
 
+      {canCompare && (
+        <div className="mode" role="group" aria-label={name}>
+          <button
+            type="button"
+            className={comparing ? 'mode__btn is-on' : 'mode__btn'}
+            aria-pressed={comparing}
+            onClick={() => {
+              setCompare(true);
+              setPlaying(false);
+            }}
+          >
+            {t.beach.modeCompare} · {thenYear}–{nowYear}
+          </button>
+          <button
+            type="button"
+            className={comparing ? 'mode__btn' : 'mode__btn is-on'}
+            aria-pressed={!comparing}
+            onClick={() => {
+              setCompare(false);
+            }}
+          >
+            {t.beach.modeTimeline}
+          </button>
+        </div>
+      )}
+
       <div
-        className="frame"
+        ref={frameRef}
+        className={comparing ? 'frame frame--compare' : 'frame'}
+        onPointerDown={(e) => {
+          if (!comparing) return;
+          dragging.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          moveSplit(e);
+        }}
+        onPointerMove={(e) => {
+          if (dragging.current) moveSplit(e);
+        }}
+        onPointerUp={() => {
+          dragging.current = false;
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
+        }}
         style={{
           aspectRatio: `${w} / ${h}`,
           width: `min(100%, calc(76svh * ${(w / h).toFixed(4)}))`,
         }}
       >
-        {years.map((y) => (
-          <img
-            key={y}
-            className="frame__pic"
-            src={pictureUrl(data.key, y)}
-            alt={y === year ? t.beach.picture(y, sensor) : ''}
-            aria-hidden={y !== year}
-            style={{ opacity: y === year ? 1 : 0 }}
-            width={w}
-            height={h}
-            decoding="async"
-          />
-        ))}
+        {years.map((y) => {
+          // compare: "then" fills the frame, "now" is shown right of the line only
+          const on = comparing ? y === thenYear || y === nowYear : y === year;
+          return (
+            <img
+              key={y}
+              className="frame__pic"
+              src={pictureUrl(data.key, y)}
+              alt={on ? t.beach.picture(y, sensor) : ''}
+              aria-hidden={!on}
+              style={{
+                opacity: on ? 1 : 0,
+                clipPath:
+                  comparing && y === nowYear && y !== thenYear
+                    ? `inset(0 0 0 ${split.toFixed(2)}%)`
+                    : undefined,
+                zIndex: comparing && y === nowYear ? 1 : undefined,
+              }}
+              width={w}
+              height={h}
+              decoding="async"
+            />
+          );
+        })}
         {showNewLand &&
+          !comparing &&
           layerYears.map((y) => (
             <img
               key={`nl-${y}`}
@@ -203,16 +273,48 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
           {lineYear !== undefined && (
             <path className="coast coast--now" d={toPath(data.shorelines[String(lineYear)])} />
           )}
-          {scenario && (
+          {scenario && !comparing && (
             <path className="coast coast--forecast" d={toPath(data.forecast[scenario])} />
           )}
         </svg>
-        <div className="frame__year" aria-live="polite">
-          {year}
-        </div>
+        {comparing ? (
+          <>
+            <div className="frame__year">{thenYear}</div>
+            <div className="frame__year frame__year--right">{nowYear}</div>
+            <div
+              className="compare__handle"
+              style={{ left: `${split.toFixed(2)}%` }}
+              role="slider"
+              tabIndex={0}
+              aria-label={t.beach.compareLabel(thenYear, nowYear)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(split)}
+              onKeyDown={(e) => {
+                const k = e.key === 'ArrowLeft' ? -4 : e.key === 'ArrowRight' ? 4 : 0;
+                if (!k) return;
+                e.preventDefault();
+                setSplit((v) => Math.min(100, Math.max(0, v + k)));
+              }}
+            >
+              <span className="compare__knob" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M9 6l-6 6 6 6M15 6l6 6-6 6" />
+                </svg>
+              </span>
+            </div>
+            <div className="compare__hint" aria-hidden="true">
+              {t.beach.compareHint}
+            </div>
+          </>
+        ) : (
+          <div className="frame__year" aria-live="polite">
+            {year}
+          </div>
+        )}
       </div>
 
-      <div className="controls">
+      <div className="controls" hidden={comparing}>
         <button
           type="button"
           className="btn btn--round"
@@ -257,7 +359,7 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
       </div>
 
       <div className="options">
-        {!overview && (
+        {!overview && !comparing && (
           <fieldset className="seg">
             <legend>{t.beach.scenarioLabel}</legend>
             <button
@@ -286,7 +388,7 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
             ))}
           </fieldset>
         )}
-        {newLand && (
+        {newLand && !comparing && (
           <label className="switch">
             <input
               type="checkbox"
@@ -323,7 +425,7 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
             <i className="key key--now" /> {t.beach.coastNow(lineYear)}
           </li>
         )}
-        {showNewLand && newLand && hectares > 0 && (
+        {showNewLand && newLand && hectares > 0 && !comparing && (
           <li>
             <i className="key key--newland" />{' '}
             {t.beach.newLand(
@@ -334,7 +436,7 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
             )}
           </li>
         )}
-        {scenario && (
+        {scenario && !comparing && (
           <li>
             <i className="key key--forecast" /> {t.beach.forecast} · {t.beach.scenario[scenario]}
           </li>

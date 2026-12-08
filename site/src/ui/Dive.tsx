@@ -467,7 +467,7 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
               <h2>{d.absheron.title}</h2>
               <p>{d.absheron.body}</p>
             </div>
-            <div className="dive__card dive__card--end" data-show="0.86,0.92,1.1,1.2">
+            <div className="dive__card dive__card--end" data-show="0.86,0.92,0.97,0.995">
               <h2>{t.areas.bilgah.name}</h2>
               {bilgahNet !== null && <p>{d.bilgah(`${num(bilgahNet, 0)} ${t.units.m}`)}</p>}
               <a className="btn btn--sun" href="#shore">

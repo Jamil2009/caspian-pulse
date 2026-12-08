@@ -10,6 +10,7 @@ export const zh: Dict = {
       `自 ${year} 年以来，里海水位下降了 ${drop}，卫星记录下了每一米的变化。本网站逐个海滩测量海水退到了哪里，并预测 2030 年海岸线的位置。`,
     cta: '查看海岸',
     chartLabel: '历年里海水位',
+    chartHint: '在图上滑动，查看任意一年。',
     chartNote: '年平均水位，单位：米（相对于平均海平面）。数据来源：NASA 卫星测高。',
     now: '现在',
   },
@@ -30,6 +31,13 @@ export const zh: Dict = {
     },
     bilgah: (m: string) => `自 1995 年以来，这里的海水后退了大约 ${m}。一年一年地看看吧。`,
   },
+  facts: {
+    title: '数字里的里海',
+    level: '1995 年以来里海水位的下降',
+    beach: '比尔加海滩海岸线后退的距离',
+    ahead: '按目前速度到 2030 年还将后退',
+    years: '年的卫星影像，1985–2025',
+  },
   areas: {
     title: '选择海岸',
     bilgah: { name: '比尔加', place: '阿布歇隆半岛北岸，巴库' },
@@ -38,6 +46,10 @@ export const zh: Dict = {
     soon: '处理中',
   },
   beach: {
+    modeCompare: '今昔对比',
+    modeTimeline: '逐年查看',
+    compareHint: '拖动分割线',
+    compareLabel: (a: number, b: number) => `对比 ${a} 年与 ${b} 年`,
     year: '年份',
     play: '播放',
     pause: '暂停',
