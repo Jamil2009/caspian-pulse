@@ -1115,6 +1115,23 @@ html[data-dive='on'] .lang option {
   color: var(--paper);
 }
 
+@media (max-width: 520px) {
+  .mode {
+    display: flex;
+    width: 100%;
+  }
+
+  .mode__btn {
+    flex: 1;
+    padding: 10px 8px;
+  }
+
+  /* the years are on the picture itself */
+  .mode__years {
+    display: none;
+  }
+}
+
 .frame--compare {
   cursor: ew-resize;
   /* the page still scrolls up and down under a finger; sideways drags move the line */

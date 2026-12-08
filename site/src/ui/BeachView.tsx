@@ -185,7 +185,11 @@ export function BeachView({ data, name, place }: { data: AreaData; name: string;
               setPlaying(false);
             }}
           >
-            {t.beach.modeCompare} · {thenYear}–{nowYear}
+            {t.beach.modeCompare}
+            <span className="mode__years">
+              {' '}
+              · {thenYear}–{nowYear}
+            </span>
           </button>
           <button
             type="button"
