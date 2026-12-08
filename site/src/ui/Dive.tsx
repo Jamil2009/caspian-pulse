@@ -86,9 +86,19 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
     const imgs = [...st.querySelectorAll<HTMLImageElement>('.dive__src')];
     const canvas = st.querySelector<HTMLCanvasElement>('.dive__canvas');
     const ctx = canvas?.getContext('2d', { alpha: true }) ?? null;
-    // device pixels per CSS pixel, capped at 2: a 3x phone screen would triple the pixels drawn
-    // every frame for detail the pictures do not have
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    /*
+     * Each picture is kept in a few sizes (full, half, quarter, ...): every frame the smallest
+     * one that still covers the screen is drawn, with the plain fast filter. (Shrinking the big
+     * planet picture with the slow high-quality filter every frame cost frames.)
+     */
+    interface Src {
+      el: CanvasImageSource;
+      w: number;
+      h: number;
+    }
+    const sizes: Src[][] = imgs.map(() => []);
+    let ready = 0; // grows as sizes are prepared, so the next frame redraws
+    let lastKey = '';
     const marker = st.querySelector<HTMLElement>('.dive__marker');
     const parts = [...st.querySelectorAll<HTMLElement>('[data-show]')];
     const space = st.querySelector<HTMLElement>('.dive__space');
@@ -118,6 +128,10 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       const span = sec.offsetHeight - H;
       const secTop = sec.getBoundingClientRect().top;
       const p = still ? 0 : clamp01(-secTop / Math.max(1, span));
+      // nothing moved since the last frame (scroll events also fire at the same place): skip
+      const key = `${W}x${H}:${p.toFixed(5)}:${ready}`;
+      if (key === lastKey) return;
+      lastKey = key;
 
       /*
        * One journey in three parts, all on a log scale of "metres per screen pixel":
@@ -202,6 +216,9 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
        * an iPhone ran out of it and stuttered, with black patches and lines.)
        */
       if (canvas && ctx) {
+        // device pixels per CSS pixel: at most 2 on phones and 1.5 on big screens, where more
+        // would multiply the pixels drawn every frame for detail the pictures do not have
+        const dpr = Math.min(window.devicePixelRatio || 1, W * H > 900_000 ? 1.5 : 2);
         const cw = Math.round(W * dpr);
         const ch = Math.round(H * dpr);
         if (canvas.width !== cw || canvas.height !== ch) {
@@ -216,18 +233,19 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
           if (pl.alpha < 0.005 || placed.slice(i + 1).some((up) => up.covers)) return;
           const w = pl.sx * (data.layers[i]?.w ?? 1);
           const h = pl.sy * (data.layers[i]?.h ?? 1);
+          const list = sizes[i] ?? [];
+          const src = list.find((z) => z.w >= w * dpr) ??
+            list.at(-1) ?? { el: img, w: img.naturalWidth, h: img.naturalHeight };
           const x0 = Math.max(pl.left, 0);
           const y0 = Math.max(pl.top, 0);
           const x1 = Math.min(pl.left + w, W);
           const y1 = Math.min(pl.top + h, H);
           if (x1 <= x0 || y1 <= y0) return;
-          const kx = img.naturalWidth / w;
-          const ky = img.naturalHeight / h;
+          const kx = src.w / w;
+          const ky = src.h / h;
           ctx.globalAlpha = pl.alpha;
-          // the planet is drawn smaller than its picture: the better filter avoids shimmer
-          ctx.imageSmoothingQuality = kx > 1.2 ? 'high' : 'low';
           ctx.drawImage(
-            img,
+            src.el,
             (x0 - pl.left) * kx,
             (y0 - pl.top) * ky,
             (x1 - x0) * kx,
@@ -306,17 +324,33 @@ export function Dive({ kicker, title, lead, cta, bilgahNet }: Props) {
       if (!frame) frame = requestAnimationFrame(draw);
     };
     draw();
-    // Decode every picture ahead and draw each once, unseen, so the first frame that needs one
-    // does not have to prepare it mid-flight.
-    for (const im of imgs) {
-      im.decode()
-        .then(() => {
-          if (!alive || !ctx) return;
-          ctx.drawImage(im, 0, 0, 1, 1);
-          request();
-        })
-        .catch(() => undefined);
-    }
+    // Decode every picture ahead (as a bitmap ready for drawing) and make its smaller sizes,
+    // so no frame mid-flight has to prepare anything.
+    const prepare = async (im: HTMLImageElement, i: number) => {
+      await im.decode();
+      const full: CanvasImageSource =
+        typeof createImageBitmap === 'function' ? await createImageBitmap(im) : im;
+      const list: Src[] = [{ el: full, w: im.naturalWidth, h: im.naturalHeight }];
+      let prev = list[0];
+      while (prev && prev.w > 700) {
+        const c = document.createElement('canvas');
+        c.width = Math.round(prev.w / 2);
+        c.height = Math.round(prev.h / 2);
+        const g = c.getContext('2d');
+        if (!g) break;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(prev.el, 0, 0, c.width, c.height);
+        prev = { el: c, w: c.width, h: c.height };
+        list.unshift(prev);
+      }
+      if (!alive) return;
+      sizes[i] = list; // smallest first
+      ready += 1;
+      request();
+    };
+    imgs.forEach((im, i) => {
+      prepare(im, i).catch(() => undefined);
+    });
     window.addEventListener('scroll', request, { passive: true });
     window.addEventListener('resize', request);
     return () => {
